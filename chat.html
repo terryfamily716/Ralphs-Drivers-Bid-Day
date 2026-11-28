@@ -69,7 +69,7 @@
       <button id="send-btn">Send</button>
     </div>
   </div>
-  <div class="version">11.28.26 V1.08</div>
+  <div class="version">11.28.26 V1.09</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
@@ -83,13 +83,25 @@
       messagingSenderId: "YOUR_SENDER_ID",
       appId: "YOUR_APP_ID"
     };
-    firebase.initializeApp(firebaseConfig);
-    var db = firebase.database();
-    var chatRef = db.ref("bid-day-chat/messages");
-    var presenceRef = db.ref("bid-day-chat/presence");
+    try {
+      firebase.initializeApp(firebaseConfig);
+    } catch (e) {
+      console.error("Firebase init failed", e);
+    }
+    var db = null;
+    var chatRef = null;
+    var presenceRef = null;
+    try {
+      db = firebase.database();
+      chatRef = db.ref("bid-day-chat/messages");
+      presenceRef = db.ref("bid-day-chat/presence");
+    } catch (e) {
+      console.error("Firebase DB failed", e);
+    }
     var myName = "";
     var myId = "user-" + Math.random().toString(36).slice(2, 10);
     var connected = false;
+    var onlineNames = {};
 
     var nameInput = document.getElementById("display-name");
     var joinBtn = document.getElementById("join-btn");
@@ -118,52 +130,73 @@
     }
 
     function connectFirebase() {
+      if (!presenceRef) {
+        addSystemMsg("Firebase not configured. Online status and messages will not work until the config is filled in.");
+        onlineNames[myId] = myName;
+        refreshOnlineList();
+        return;
+      }
       try {
         var myPresence = presenceRef.child(myId);
-        myPresence.set({ name: myName, joined: firebase.database.ServerValue.TIMESTAMP });
+        myPresence.set({ name: myName, joined: firebase.database.ServerValue.TIMESTAMP }).then(function() {
+          onlineNames[myId] = myName;
+          refreshOnlineList();
+        }).catch(function(err) {
+          addSystemMsg("Presence write failed: " + (err.message || err));
+          onlineNames[myId] = myName;
+          refreshOnlineList();
+        });
         myPresence.onDisconnect().remove();
 
         presenceRef.on("value", function(snap) {
-          var members = [];
-          snap.forEach(function(child) {
-            members.push(child.val().name || "Anonymous");
-          });
-          updateOnlineList(members);
+          onlineNames = {};
+          if (snap.exists()) {
+            snap.forEach(function(child) {
+              var val = child.val();
+              onlineNames[child.key] = val.name || "Anonymous";
+            });
+          }
+          refreshOnlineList();
         });
 
-        chatRef.limitToLast(100).on("child_added", function(snap) {
-          var msg = snap.val();
-          showMessage(msg.name, msg.text, msg.name === myName);
-        });
+        if (chatRef) {
+          chatRef.limitToLast(100).on("child_added", function(snap) {
+            var msg = snap.val();
+            showMessage(msg.name, msg.text, msg.name === myName);
+          });
+        }
 
         connected = true;
         addSystemMsg("Connected to chat. Welcome, " + myName + "!");
       } catch (err) {
         addSystemMsg("Could not connect to chat server: " + (err.message || "Unknown error") + ". You can still type, but messages may not send.");
+        onlineNames[myId] = myName;
+        refreshOnlineList();
       }
     }
 
-    function updateOnlineList(members) {
-      if (!members || members.length === 0) {
-        onlineList.textContent = "Nobody yet";
-        return;
-      }
+    function refreshOnlineList() {
       var names = [];
-      var seen = {};
-      for (var i = 0; i < members.length; i++) {
-        var id = members[i];
-        if (!seen[id]) {
-          seen[id] = true;
-          names.push(id);
+      for (var key in onlineNames) {
+        if (onlineNames.hasOwnProperty(key)) {
+          names.push(onlineNames[key]);
         }
       }
-      onlineList.textContent = names.length ? names.join(", ") : "Nobody yet";
+      var unique = [];
+      var seen = {};
+      for (var i = 0; i < names.length; i++) {
+        if (!seen[names[i]]) {
+          seen[names[i]] = true;
+          unique.push(names[i]);
+        }
+      }
+      onlineList.textContent = unique.length ? unique.join(", ") : "Nobody yet";
     }
 
     function sendMessage() {
       var text = msgInput.value.trim();
       if (!text) return;
-      if (!connected) {
+      if (!connected || !chatRef) {
         addSystemMsg("Not connected to chat server. Message not sent.");
         return;
       }
@@ -204,7 +237,7 @@
       messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
 
-    var APP_VERSION = "11.28.26 V1.08";
+    var APP_VERSION = "11.28.26 V1.09";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
