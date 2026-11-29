@@ -16,22 +16,14 @@
     .week-banner { background: #0d0d0d; border-bottom: 2px solid #ef4444; padding: 12px 16px; text-align: center; }
     .week-banner h2 { font-size: clamp(16px, 4vw, 22px); color: #FFD700; margin-bottom: 4px; }
     .week-banner p { color: #4ade80; font-size: 14px; }
-    .upload-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
-    .upload-box { border: 3px dashed #4ade80; border-radius: 16px; padding: 40px 24px; max-width: 480px; width: 100%; background: #0d0d0d; cursor: pointer; }
-    .upload-box:active { background: #1a1a1a; }
-    .upload-box h2 { font-size: clamp(20px, 5vw, 28px); margin-bottom: 8px; color: #4ade80; }
-    .upload-box p { color: #aaa; font-size: 15px; margin-bottom: 16px; }
-    .upload-box button { background: #22c55e; border: none; color: #fff; font-size: 18px; font-weight: 700; padding: 14px 28px; border-radius: 10px; cursor: pointer; }
-    .viewer { display: none; flex: 1; flex-direction: column; position: relative; overflow: hidden; background: #000; }
-    .viewer.active { display: flex; }
+    .viewer { flex: 1; display: flex; flex-direction: column; position: relative; overflow: hidden; background: #000; }
     .viewer-toolbar { background: #0d0d0d; border-bottom: 1px solid #333; padding: 10px 16px; display: flex; gap: 10px; align-items: center; flex-shrink: 0; }
     .viewer-toolbar button { background: #1a1a1a; border: 1px solid #444; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
     .viewer-toolbar button:active { background: #333; }
     .viewer-toolbar .zoom-level { color: #FFD700; font-size: 14px; font-weight: 700; margin-left: auto; }
     .image-container { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; position: relative; }
-    .image-container img { display: block; max-width: none; transform-origin: 0 0; transition: transform 0.1s ease; }
+    .image-container img { display: block; max-width: 100%; height: auto; transform-origin: 0 0; transition: transform 0.1s ease; }
     .version { color: #FFD700; font-size: 11px; text-align: center; padding: 4px; }
-    input[type="file"] { display: none; }
   </style>
 </head>
 <body>
@@ -42,15 +34,7 @@
 
   <div class="week-banner">
     <h2>Riverside Weekly Master Driver Schedule</h2>
-    <p>Week of 11/30/26 &mdash; First Posted Schedule</p>
-  </div>
-
-  <div class="upload-area" id="upload-area">
-    <div class="upload-box" id="upload-box">
-      <h2>View or Upload Schedule</h2>
-      <p>The week of 11/30/26 schedule is the current posted board.<br>Tap below to load a photo (or the posted one) and zoom in.</p>
-      <button type="button" id="upload-btn">Load Schedule Photo</button>
-    </div>
+    <p>Week of 11/30/26 &mdash; Posted Schedule</p>
   </div>
 
   <div class="viewer" id="viewer">
@@ -58,47 +42,19 @@
       <button id="zoom-out">− Zoom</button>
       <button id="zoom-in">+ Zoom</button>
       <button id="reset-zoom">Reset</button>
-      <button id="new-photo">New Photo</button>
       <span class="zoom-level" id="zoom-level">100%</span>
     </div>
     <div class="image-container" id="image-container">
-      <img id="schedule-img" alt="Schedule">
+      <img id="schedule-img" src="schedule-week-113026.jpg" alt="Week of 11/30/26 Schedule">
     </div>
   </div>
 
-  <div class="version">11.29.26 V0.21</div>
-  <input type="file" id="file-input" accept="image/*" capture="environment">
+  <div class="version">11.29.26 V0.22</div>
 
   <script>
-    var uploadArea = document.getElementById("upload-area");
-    var viewer = document.getElementById("viewer");
-    var fileInput = document.getElementById("file-input");
-    var uploadBtn = document.getElementById("upload-btn");
-    var uploadBox = document.getElementById("upload-box");
     var img = document.getElementById("schedule-img");
     var zoomLevelEl = document.getElementById("zoom-level");
     var scale = 1;
-
-    function openPicker() { fileInput.click(); }
-
-    uploadBtn.addEventListener("click", openPicker);
-    uploadBox.addEventListener("click", function(e) {
-      if (e.target !== uploadBtn) openPicker();
-    });
-
-    fileInput.addEventListener("change", function() {
-      var file = fileInput.files && fileInput.files[0];
-      if (!file) return;
-      var reader = new FileReader();
-      reader.onload = function(e) {
-        img.src = e.target.result;
-        uploadArea.style.display = "none";
-        viewer.classList.add("active");
-        scale = 1;
-        applyZoom();
-      };
-      reader.readAsDataURL(file);
-    });
 
     function applyZoom() {
       img.style.transform = "scale(" + scale + ")";
@@ -106,25 +62,18 @@
     }
 
     document.getElementById("zoom-in").addEventListener("click", function() {
-      scale = Math.min(scale + 0.25, 8);
+      scale = Math.min(scale + 0.25, 5);
       applyZoom();
     });
 
     document.getElementById("zoom-out").addEventListener("click", function() {
-      scale = Math.max(scale - 0.25, 0.25);
+      scale = Math.max(scale - 0.25, 0.5);
       applyZoom();
     });
 
     document.getElementById("reset-zoom").addEventListener("click", function() {
       scale = 1;
       applyZoom();
-    });
-
-    document.getElementById("new-photo").addEventListener("click", function() {
-      viewer.classList.remove("active");
-      uploadArea.style.display = "flex";
-      fileInput.value = "";
-      img.src = "";
     });
 
     var container = document.getElementById("image-container");
@@ -148,14 +97,14 @@
         );
         var delta = dist - lastDist;
         if (Math.abs(delta) > 5) {
-          scale = Math.min(Math.max(scale + delta * 0.005, 0.25), 8);
+          scale = Math.min(Math.max(scale + delta * 0.005, 0.5), 5);
           applyZoom();
           lastDist = dist;
         }
       }
     }, { passive: false });
 
-    var APP_VERSION = "11.29.26 V0.21";
+    var APP_VERSION = "11.29.26 V0.22";
     var stored = localStorage.getItem("bidday_schedule_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_schedule_version", APP_VERSION);
