@@ -52,7 +52,7 @@
     </div>
     <h1>Welcome Riverside Drivers to Bid Day Live</h1>
     <p>Where the bid happens in real time</p>
-    <div class="version">11.27.26 V0.03</div>
+    <div class="version">11.29.26 V0.04</div>
   </div>
   <div class="menu-wrap">
     <button class="menu-btn" onclick="document.querySelector('.menu-list').classList.toggle('open')">Menu</button>
@@ -67,14 +67,14 @@
   </div>
   <div class="badge-area"></div>
   <script>
-    var APP_VERSION = "11.27.26 V0.03";
+    var APP_VERSION = "11.29.26 V0.04";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
       if (stored !== null) {
         var bust = "?v=" + Date.now();
         if (location.search.indexOf("v=") === -1) {
-          location.replace(location.protocol + "//" + location.host + location.hostname + location.dirname + location.basename + bust);
+          location.replace(location.pathname + bust);
         }
       }
     }
