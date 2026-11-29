@@ -36,6 +36,7 @@
     .menu-list a.stores { color: #a78bfa; }
     .menu-list a:active { background: #1a1a1a; }
     .badge-area { margin-top: auto; padding: 16px; text-align: center; }
+    .ad-slot { width: 100%; max-width: 728px; margin: 20px auto; min-height: 90px; background: #0d0d0d; border: 1px dashed #444; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #666; font-size: 13px; }
   </style>
   <script data-goatcounter="https://terryfamily.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -52,7 +53,7 @@
     </div>
     <h1>Welcome Riverside Drivers to Bid Day Live</h1>
     <p>Where the bid happens in real time</p>
-    <div class="version">11.29.26 V0.04</div>
+    <div class="version">11.29.26 V0.05</div>
   </div>
   <div class="menu-wrap">
     <button class="menu-btn" onclick="document.querySelector('.menu-list').classList.toggle('open')">Menu</button>
@@ -65,9 +66,13 @@
       <a class="stores" href="https://ralphsdrivers.weebly.com/1-99.html" target="_blank">Store Locations</a>
     </div>
   </div>
+  <div class="ad-slot" id="ad-slot-bottom">
+    <!-- AdSense ad unit will go here once approved -->
+    Ad space (ready for AdSense)
+  </div>
   <div class="badge-area"></div>
   <script>
-    var APP_VERSION = "11.29.26 V0.04";
+    var APP_VERSION = "11.29.26 V0.05";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
