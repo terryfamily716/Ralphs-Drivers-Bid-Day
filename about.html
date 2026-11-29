@@ -23,6 +23,8 @@
     .card li { font-size: clamp(15px, 4vw, 18px); line-height: 1.6; color: #ddd; padding: 8px 0; border-bottom: 1px solid #333; }
     .card li:last-child { border-bottom: none; }
     .card li::before { content: "\2713"; color: #4ade80; font-weight: 800; margin-right: 10px; }
+    .card li.wip { color: #facc15; }
+    .card li.wip::before { content: "\2699"; color: #facc15; }
     .version { color: #FFD700; font-size: clamp(12px, 3vw, 16px); font-weight: 600; margin-top: 24px; text-align: center; }
     .badge-area { margin-top: auto; padding: 16px; text-align: center; }
   </style>
@@ -44,7 +46,7 @@
       <h2>What's Available</h2>
       <ul>
         <li>Bid Day Live Tabs - real-time bid sheet</li>
-        <li>Driver Schedule - weekly board</li>
+        <li class="wip">Driver Schedule - weekly board (under construction, not mastered yet)</li>
         <li>Driver Memos - posted updates</li>
         <li>DVIR - digital inspection reports</li>
         <li>Chat - driver-to-driver messaging</li>
@@ -55,7 +57,7 @@
       <h2>Privacy</h2>
       <p>This site uses Google AdSense for advertising. Google may use cookies and collect device and location information to serve relevant ads. You can manage your ad preferences through Google's ad settings. No personal data is sold. For details, see our privacy practices or contact us directly.</p>
     </div>
-    <div class="version">11.29.26 V0.07</div>
+    <div class="version">11.29.26 V0.08</div>
   </div>
   <div class="badge-area"></div>
 </body>
