@@ -14,8 +14,8 @@
     .header { background: #0d0d0d; border-bottom: 3px solid #ef4444; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
     .header h1 { font-size: clamp(18px, 4vw, 24px); font-weight: 800; color: #fff; }
     .header a { color: #60a5fa; text-decoration: none; font-size: 16px; font-weight: 600; }
-    .online-strip { background: #0d0d0d; border-bottom: 1px solid #333; padding: 8px 16px; font-size: 15px; color: #4ade80; min-height: 34px; }
-    .online-strip .label { color: #888; margin-right: 6px; }
+    .online-strip { background: #0d0d0d; border-bottom: 1px solid #333; padding: 10px 16px; font-size: 16px; color: #4ade80; min-height: 40px; }
+    .online-strip .label { color: #888; margin-right: 6px; font-weight: 600; }
     .join-screen { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px; text-align: center; }
     .join-screen h2 { font-size: clamp(22px, 5vw, 32px); margin-bottom: 8px; }
     .join-screen p { color: #888; font-size: 15px; margin-bottom: 24px; }
@@ -70,7 +70,7 @@
       <button id="send-btn">Send</button>
     </div>
   </div>
-  <div class="version">11.29.26 V1.16</div>
+  <div class="version">11.29.26 V1.17</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
@@ -122,6 +122,20 @@
       });
     }
 
+    // Listen to presence as soon as the page loads so the online list shows before joining
+    if (presenceRef) {
+      presenceRef.on("value", function(snap) {
+        onlineNames = {};
+        if (snap.exists()) {
+          snap.forEach(function(child) {
+            var val = child.val();
+            onlineNames[child.key] = val.name || "Anonymous";
+          });
+        }
+        refreshOnlineList();
+      });
+    }
+
     joinBtn.addEventListener("click", joinRoom);
 
     nameInput.addEventListener("keydown", function(e) {
@@ -157,17 +171,6 @@
           refreshOnlineList();
         });
         myPresence.onDisconnect().remove();
-
-        presenceRef.on("value", function(snap) {
-          onlineNames = {};
-          if (snap.exists()) {
-            snap.forEach(function(child) {
-              var val = child.val();
-              onlineNames[child.key] = val.name || "Anonymous";
-            });
-          }
-          refreshOnlineList();
-        });
 
         if (chatRef) {
           chatRef.limitToLast(100).on("child_added", function(snap) {
@@ -247,7 +250,7 @@
       messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
 
-    var APP_VERSION = "11.29.26 V1.16";
+    var APP_VERSION = "11.29.26 V1.17";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
