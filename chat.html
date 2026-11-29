@@ -45,7 +45,7 @@
 <body>
   <div class="header">
     <h1>Bid Day Chat</h1>
-    <a href="index.html">Home</a>
+    <a id="home-link" href="index.html">&larr; Back to Bid Day Live</a>
   </div>
   <div class="online-strip" id="online-strip"><span class="label">Online:</span><span id="online-list">Nobody yet</span></div>
 
@@ -69,7 +69,7 @@
       <button id="send-btn">Send</button>
     </div>
   </div>
-  <div class="version">11.29.26 V1.14</div>
+  <div class="version">11.29.26 V1.15</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
@@ -112,6 +112,14 @@
     var msgInput = document.getElementById("msg-input");
     var sendBtn = document.getElementById("send-btn");
     var onlineList = document.getElementById("online-list");
+    var homeLink = document.getElementById("home-link");
+
+    if (homeLink) {
+      homeLink.addEventListener("click", function(e) {
+        e.preventDefault();
+        window.location.href = "index.html";
+      });
+    }
 
     joinBtn.addEventListener("click", joinRoom);
 
@@ -238,7 +246,7 @@
       messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
 
-    var APP_VERSION = "11.29.26 V1.14";
+    var APP_VERSION = "11.29.26 V1.15";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
