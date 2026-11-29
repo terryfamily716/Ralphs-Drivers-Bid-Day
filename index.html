@@ -12,6 +12,17 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
     .hero { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; margin: 16px; border-radius: 12px; }
+    .sub-tab { width: 100%; max-width: 640px; margin-bottom: 24px; padding: 14px 24px; background: #0d0d0d; border: 3px solid #facc15; border-radius: 10px; color: #facc15; font-size: clamp(18px, 4.5vw, 22px); font-weight: 700; cursor: pointer; letter-spacing: 1px; }
+    .sub-tab:active { background: #1a1a1a; }
+    .sub-screen { display: none; width: 100%; max-width: 640px; margin-bottom: 24px; padding: 24px; background: #0d0d0d; border: 3px solid #facc15; border-radius: 10px; text-align: center; }
+    .sub-screen.open { display: block; }
+    .sub-screen h2 { font-size: clamp(22px, 5vw, 28px); color: #facc15; margin-bottom: 16px; }
+    .sub-screen p { font-size: clamp(16px, 4vw, 20px); color: #ddd; line-height: 1.6; margin-bottom: 20px; }
+    .sub-option { display: block; width: 100%; padding: 18px; margin-bottom: 14px; border-radius: 10px; font-size: clamp(18px, 4.5vw, 22px); font-weight: 700; text-decoration: none; cursor: pointer; }
+    .sub-trial { background: #166534; border: 3px solid #4ade80; color: #4ade80; }
+    .sub-monthly { background: #0d0d0d; border: 3px solid #facc15; color: #facc15; }
+    .sub-option:active { opacity: 0.8; }
+    .sub-close { display: block; margin-top: 16px; color: #888; font-size: 16px; cursor: pointer; text-decoration: underline; }
     .countdown-banner { width: 100%; max-width: 640px; margin-bottom: 24px; padding: 16px 12px; background: #0d0d0d; border: 3px solid #ef4444; border-radius: 10px; }
     .countdown-label { font-size: clamp(20px, 5.5vw, 32px); font-weight: 700; color: #fff; margin-bottom: 12px; letter-spacing: 1px; }
     .countdown-grid { display: flex; justify-content: center; gap: clamp(8px, 3vw, 20px); }
@@ -48,6 +59,14 @@
 </head>
 <body>
   <div class="hero">
+    <div class="sub-tab" onclick="document.getElementById('sub-screen').classList.toggle('open')">Subscriptions</div>
+    <div class="sub-screen" id="sub-screen">
+      <h2>Bid Day Live Subscription</h2>
+      <p>Get full access to Bid Day Live with a 7-day free trial, then $3.99 per month. Cancel anytime.</p>
+      <a class="sub-option sub-trial" href="https://buy.stripe.com/4gMaEQbcWblIall5Id63K08" target="_blank">Start 7-Day Free Trial</a>
+      <a class="sub-option sub-monthly" href="https://buy.stripe.com/4gMaEQbcWblIall5Id63K08" target="_blank">$3.99 / Month</a>
+      <span class="sub-close" onclick="document.getElementById('sub-screen').classList.remove('open')">Close</span>
+    </div>
     <div class="countdown-banner" id="countdown-banner">
       <div class="countdown-label">Countdown to Bid Day</div>
       <div class="countdown-grid" id="countdown-grid">
@@ -79,7 +98,7 @@
     <div class="card-block">
       <p class="site-desc">Bid Day Live is a free resource built for Ralph's Grocery delivery drivers in the Riverside area. It gives drivers real-time access to bid information, schedules, driver memos, DVIR inspection tools, and a chat room to stay connected with the team.</p>
     </div>
-    <div class="version">11.29.26 V0.11</div>
+    <div class="version">11.29.26 V0.12</div>
   </div>
   <div class="ad-slot" id="ad-slot-bottom">
     <!-- AdSense ad unit will go here once approved -->
@@ -87,7 +106,7 @@
   </div>
   <div class="badge-area"></div>
   <script>
-    var APP_VERSION = "11.29.26 V0.11";
+    var APP_VERSION = "11.29.26 V0.12";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
