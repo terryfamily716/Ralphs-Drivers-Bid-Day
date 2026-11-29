@@ -11,11 +11,6 @@
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
-    .top-tabs { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #0d0d0d; border-bottom: 2px solid #333; }
-    .top-tabs a { color: #fff; text-decoration: none; font-size: clamp(14px, 4vw, 18px); font-weight: 700; padding: 8px 16px; border-radius: 8px; border: 2px solid #333; }
-    .top-tabs a.about { border-color: #60a5fa; color: #60a5fa; }
-    .top-tabs a.contact { border-color: #4ade80; color: #4ade80; }
-    .top-tabs a:active { background: #1a1a1a; }
     .hero { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; margin: 16px; border-radius: 12px; }
     .countdown-banner { width: 100%; max-width: 640px; margin-bottom: 24px; padding: 16px 12px; background: #0d0d0d; border: 3px solid #ef4444; border-radius: 10px; }
     .countdown-label { font-size: clamp(20px, 5.5vw, 32px); font-weight: 700; color: #fff; margin-bottom: 12px; letter-spacing: 1px; }
@@ -24,6 +19,11 @@
     .countdown-num { font-size: clamp(28px, 9vw, 52px); font-weight: 800; color: #FFD700; line-height: 1; }
     .countdown-unit-label { font-size: clamp(10px, 2.5vw, 13px); color: #fff; font-weight: 600; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; }
     .countdown-done { font-size: clamp(20px, 6vw, 32px); font-weight: 800; color: #4ade80; }
+    .page-tabs { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 640px; margin-bottom: 24px; gap: 12px; }
+    .page-tabs a { flex: 1; text-align: center; color: #fff; text-decoration: none; font-size: clamp(15px, 4vw, 20px); font-weight: 700; padding: 12px; border-radius: 10px; }
+    .page-tabs a.about { background: #0d0d0d; border: 3px solid #60a5fa; color: #60a5fa; }
+    .page-tabs a.contact { background: #0d0d0d; border: 3px solid #4ade80; color: #4ade80; }
+    .page-tabs a:active { background: #1a1a1a; }
     .hero h1 { font-size: clamp(36px, 11vw, 84px); font-weight: 800; line-height: 1.1; margin-bottom: 24px; }
     .hero p { font-size: clamp(20px, 6vw, 40px); color: #4ade80; font-weight: 600; }
     .version { color: #FFD700; font-size: clamp(12px, 3vw, 16px); font-weight: 600; margin-bottom: 16px; }
@@ -47,10 +47,6 @@
   <script data-goatcounter="https://terryfamily.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
-  <div class="top-tabs">
-    <a class="about" href="about.html">About</a>
-    <a class="contact" href="contact.html">Contact</a>
-  </div>
   <div class="hero">
     <div class="countdown-banner" id="countdown-banner">
       <div class="countdown-label">Countdown to Bid Day</div>
@@ -61,9 +57,13 @@
         <div class="countdown-unit"><div class="countdown-num" id="cd-secs">--</div><div class="countdown-unit-label">Secs</div></div>
       </div>
     </div>
+    <div class="page-tabs">
+      <a class="about" href="about.html">About</a>
+      <a class="contact" href="contact.html">Contact</a>
+    </div>
     <h1>Welcome Riverside Drivers to Bid Day Live</h1>
     <p>Where the bid happens in real time</p>
-    <div class="version">11.29.26 V0.07</div>
+    <div class="version">11.29.26 V0.08</div>
   </div>
   <div class="menu-wrap">
     <button class="menu-btn" onclick="document.querySelector('.menu-list').classList.toggle('open')">Menu</button>
@@ -82,7 +82,7 @@
   </div>
   <div class="badge-area"></div>
   <script>
-    var APP_VERSION = "11.29.26 V0.07";
+    var APP_VERSION = "11.29.26 V0.08";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
