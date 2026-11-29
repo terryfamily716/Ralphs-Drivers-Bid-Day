@@ -29,6 +29,7 @@
     .dot { width: 12px; height: 12px; border-radius: 50%; background: #444; transition: background 0.3s; }
     .dot.active { background: #ef4444; }
   </style>
+  <script src="auth-gate.js"></script>
 </head>
 <body>
   <div class="top-bar">
@@ -37,7 +38,7 @@
   <header>
     <h1>Driver Memos</h1>
     <p>Important notices for Riverside drivers</p>
-    <div class="version">11.24.26 V0.04</div>
+    <div class="version">11.29.26 V0.13</div>
   </header>
   <div class="slider" id="slider">
     <div class="track" id="track">
@@ -57,7 +58,7 @@
           <strong>Subject:</strong> Thanksgiving Day Holiday - Reminder</p>
           <p>Just a reminder with the holiday coming up, Thanksgiving Holiday Thursday, November 26th the following language from the CBA states:</p>
           <p>&ldquo;In order to be entitled to holiday pay, an employee must work their scheduled workday immediately preceding, the day of the holiday, if scheduled; and immediately following the holiday, except for excusable absences such as illness, or injury or leave of absence.&rdquo;</p>
-          <p>In the event an associate calls in absent on any of the days indicated above, holiday pay will be suppressed until the associate provides a doctor's note to the supervisor. Upon receipt of the Doctor&rsquo;s note, the Time &amp; Attendance Administrator will process any holiday benefit pay that may have been earned.</p>
+          <p>In the event an associate calls in absent on any of the days indicated above, holiday pay will be suppressed until the associate provides a doctor's note to the supervisor. Upon receipt of the Doctor&rsquo;s note, the Time & Attendance Administrator will process any holiday benefit pay that may have been earned.</p>
           <p>Please refer any questions to your location HR Manager.</p>
           <p>Thank you and have a happy and safe Thanksgiving Holiday!</p>
           <div class="date">Posted November 18, 2026 at 9:00 AM</div>
@@ -70,7 +71,7 @@
     <div class="dot" data-page="1"></div>
   </div>
   <script>
-    var APP_VERSION = "11.24.26 V0.04";
+    var APP_VERSION = "11.29.26 V0.13";
     var stored = localStorage.getItem("bidday_memos_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_memos_version", APP_VERSION);
