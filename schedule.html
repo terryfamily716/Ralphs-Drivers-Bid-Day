@@ -45,11 +45,11 @@
       <span class="zoom-level" id="zoom-level">100%</span>
     </div>
     <div class="image-container" id="image-container">
-      <img id="schedule-img" src="schedule-week-113026.jpg" alt="Week of 11/30/26 Schedule">
+      <img id="schedule-img" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/+EAgEV4aWYAAE1NACoAAAAIAAUBEgADAAAAAQABAAABGgAFAAAAAQAAAEoBGwAFAAAAAQAAAFIBKAADAAAAAQACAACHaQAE" alt="Week of 11/30/26 Schedule">
     </div>
   </div>
 
-  <div class="version">11.29.26 V0.22</div>
+  <div class="version">11.29.26 V0.23</div>
 
   <script>
     var img = document.getElementById("schedule-img");
@@ -104,7 +104,7 @@
       }
     }, { passive: false });
 
-    var APP_VERSION = "11.29.26 V0.22";
+    var APP_VERSION = "11.29.26 V0.23";
     var stored = localStorage.getItem("bidday_schedule_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_schedule_version", APP_VERSION);
