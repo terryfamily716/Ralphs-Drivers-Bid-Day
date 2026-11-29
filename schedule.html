@@ -16,14 +16,21 @@
     .week-banner { background: #0d0d0d; border-bottom: 2px solid #ef4444; padding: 12px 16px; text-align: center; }
     .week-banner h2 { font-size: clamp(16px, 4vw, 22px); color: #FFD700; margin-bottom: 4px; }
     .week-banner p { color: #4ade80; font-size: 14px; }
-    .viewer { flex: 1; display: flex; flex-direction: column; position: relative; overflow: hidden; background: #000; }
+    .upload-area { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; text-align: center; }
+    .upload-box { border: 3px dashed #4ade80; border-radius: 16px; padding: 40px 24px; max-width: 480px; width: 100%; background: #0d0d0d; }
+    .upload-box h2 { font-size: clamp(20px, 5vw, 28px); margin-bottom: 8px; color: #4ade80; }
+    .upload-box p { color: #aaa; font-size: 15px; margin-bottom: 16px; }
+    .upload-box button { background: #22c55e; border: none; color: #fff; font-size: 18px; font-weight: 700; padding: 14px 28px; border-radius: 10px; cursor: pointer; }
+    .viewer { display: none; flex: 1; flex-direction: column; position: relative; overflow: hidden; background: #000; }
+    .viewer.active { display: flex; }
     .viewer-toolbar { background: #0d0d0d; border-bottom: 1px solid #333; padding: 10px 16px; display: flex; gap: 10px; align-items: center; flex-shrink: 0; }
     .viewer-toolbar button { background: #1a1a1a; border: 1px solid #444; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
-    .viewer-toolbar button:active { background: #333; }
     .viewer-toolbar .zoom-level { color: #FFD700; font-size: 14px; font-weight: 700; margin-left: auto; }
-    .image-container { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; position: relative; }
+    .image-container { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; }
     .image-container img { display: block; max-width: 100%; height: auto; transform-origin: 0 0; transition: transform 0.1s ease; }
     .version { color: #FFD700; font-size: 11px; text-align: center; padding: 4px; }
+    input[type="file"] { display: none; }
+    .status { color: #aaa; font-size: 14px; margin-top: 12px; }
   </style>
 </head>
 <body>
@@ -34,7 +41,16 @@
 
   <div class="week-banner">
     <h2>Riverside Weekly Master Driver Schedule</h2>
-    <p>Week of 11/30/26 &mdash; Posted Schedule</p>
+    <p>Week of 11/30/26</p>
+  </div>
+
+  <div class="upload-area" id="upload-area">
+    <div class="upload-box">
+      <h2>Post the Schedule</h2>
+      <p>Only the admin needs to upload the photo once.<br>After that, every driver will see it here.</p>
+      <button type="button" id="upload-btn">Upload Schedule Photo</button>
+      <div class="status" id="status"></div>
+    </div>
   </div>
 
   <div class="viewer" id="viewer">
@@ -42,19 +58,86 @@
       <button id="zoom-out">− Zoom</button>
       <button id="zoom-in">+ Zoom</button>
       <button id="reset-zoom">Reset</button>
+      <button id="update-btn">Update Photo</button>
       <span class="zoom-level" id="zoom-level">100%</span>
     </div>
     <div class="image-container" id="image-container">
-      <img id="schedule-img" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/+EAgEV4aWYAAE1NACoAAAAIAAUBEgADAAAAAQABAAABGgAFAAAAAQAAAEoBGwAFAAAAAQAAAFIBKAADAAAAAQACAACHaQAE" alt="Week of 11/30/26 Schedule">
+      <img id="schedule-img" alt="Posted Schedule">
     </div>
   </div>
 
-  <div class="version">11.29.26 V0.26</div>
+  <div class="version">11.29.26 V0.27</div>
+  <input type="file" id="file-input" accept="image/*">
 
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script>
+    var firebaseConfig = {
+      apiKey: "AIzaSyDVSN_ZqKIkzlTbFgOkCrze8F6zIHuFho4",
+      authDomain: "bid-day-chat.firebaseapp.com",
+      databaseURL: "https://bid-day-chat-default-rtdb.firebaseio.com",
+      projectId: "bid-day-chat",
+      storageBucket: "bid-day-chat.firebasestorage.app",
+      messagingSenderId: "484760625011",
+      appId: "1:484760625011:web:5423a150cc158e8692af06"
+    };
+    try { firebase.initializeApp(firebaseConfig); } catch(e) {}
+    var db = firebase.database();
+    var scheduleRef = db.ref("bid-day-schedule/current");
+
+    var uploadArea = document.getElementById("upload-area");
+    var viewer = document.getElementById("viewer");
+    var fileInput = document.getElementById("file-input");
+    var uploadBtn = document.getElementById("upload-btn");
+    var updateBtn = document.getElementById("update-btn");
     var img = document.getElementById("schedule-img");
+    var statusEl = document.getElementById("status");
     var zoomLevelEl = document.getElementById("zoom-level");
     var scale = 1;
+
+    function showViewer(src) {
+      img.src = src;
+      uploadArea.style.display = "none";
+      viewer.classList.add("active");
+      scale = 1;
+      applyZoom();
+    }
+
+    function showUpload(msg) {
+      viewer.classList.remove("active");
+      uploadArea.style.display = "flex";
+      statusEl.textContent = msg || "";
+    }
+
+    scheduleRef.on("value", function(snap) {
+      if (snap.exists() && snap.val().image) {
+        showViewer(snap.val().image);
+      } else {
+        showUpload("No schedule posted yet. Upload the photo above.");
+      }
+    });
+
+    uploadBtn.addEventListener("click", function() { fileInput.click(); });
+    updateBtn.addEventListener("click", function() { fileInput.click(); });
+
+    fileInput.addEventListener("change", function() {
+      var file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      statusEl.textContent = "Uploading...";
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        var dataUrl = e.target.result;
+        scheduleRef.set({ image: dataUrl, updated: firebase.database.ServerValue.TIMESTAMP })
+          .then(function() {
+            statusEl.textContent = "Posted! Everyone can see it now.";
+            showViewer(dataUrl);
+          })
+          .catch(function(err) {
+            statusEl.textContent = "Upload failed: " + (err.message || err);
+          });
+      };
+      reader.readAsDataURL(file);
+    });
 
     function applyZoom() {
       img.style.transform = "scale(" + scale + ")";
@@ -65,12 +148,10 @@
       scale = Math.min(scale + 0.25, 5);
       applyZoom();
     });
-
     document.getElementById("zoom-out").addEventListener("click", function() {
       scale = Math.max(scale - 0.25, 0.5);
       applyZoom();
     });
-
     document.getElementById("reset-zoom").addEventListener("click", function() {
       scale = 1;
       applyZoom();
@@ -78,23 +159,15 @@
 
     var container = document.getElementById("image-container");
     var lastDist = 0;
-
     container.addEventListener("touchstart", function(e) {
       if (e.touches.length === 2) {
-        lastDist = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
+        lastDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
       }
     }, { passive: true });
-
     container.addEventListener("touchmove", function(e) {
       if (e.touches.length === 2) {
         e.preventDefault();
-        var dist = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
+        var dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
         var delta = dist - lastDist;
         if (Math.abs(delta) > 5) {
           scale = Math.min(Math.max(scale + delta * 0.005, 0.5), 5);
@@ -104,7 +177,7 @@
       }
     }, { passive: false });
 
-    var APP_VERSION = "11.29.26 V0.26";
+    var APP_VERSION = "11.29.26 V0.27";
     var stored = localStorage.getItem("bidday_schedule_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_schedule_version", APP_VERSION);
