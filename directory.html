@@ -29,6 +29,7 @@
     .member-info { flex: 1; min-width: 0; }
     .member-name { font-size: 17px; font-weight: 700; }
     .member-role { font-size: 12px; color: #888; margin-top: 2px; text-transform: uppercase; }
+    .member-lastseen { font-size: 11px; color: #666; margin-top: 2px; }
     .dm-btn { padding: 8px 14px; background: #3b82f6; border: none; border-radius: 8px; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
     .dm-btn:active { background: #2563eb; }
     .empty { text-align: center; color: #666; font-size: 15px; padding: 40px 16px; }
@@ -47,7 +48,7 @@
   <div class="member-list" id="online-list">Loading...</div>
   <div class="section-label offline">Offline</div>
   <div class="member-list" id="offline-list">Loading...</div>
-  <div class="version">11.30.26 V0.02</div>
+  <div class="version">11.30.26 V0.03</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -68,6 +69,7 @@
     var db = firebase.database();
     var allMembers = [];
     var presenceMap = {};
+    var lastSeenMap = {};
 
     var searchInput = document.getElementById("search");
     var onlineList = document.getElementById("online-list");
@@ -79,7 +81,7 @@
         snap.forEach(function(child) {
           var p = child.val();
           if (p.badgeStatus === "approved") {
-            allMembers.push({ uid: child.key, firstName: p.firstName || "", lastName: p.lastName || "", role: p.role || "driver" });
+            allMembers.push({ uid: child.key, firstName: p.firstName || "", lastName: p.lastName || "", role: p.role || "driver", lastSeen: p.lastSeen || 0 });
           }
         });
       }
@@ -88,15 +90,27 @@
 
     db.ref("bid-day-chat/presence").on("value", function(snap) {
       presenceMap = {};
+      lastSeenMap = {};
       if (snap.exists()) {
         snap.forEach(function(child) {
+          var val = child.val();
           presenceMap[child.key] = true;
+          lastSeenMap[child.key] = val.joined || 0;
         });
       }
       renderMembers();
     });
 
     searchInput.addEventListener("input", renderMembers);
+
+    function timeAgo(ts) {
+      if (!ts) return "Never";
+      var diff = Date.now() - ts;
+      if (diff < 60000) return "Just now";
+      if (diff < 3600000) return Math.floor(diff / 60000) + " min ago";
+      if (diff < 86400000) return Math.floor(diff / 3600000) + " hr ago";
+      return Math.floor(diff / 86400000) + " days ago";
+    }
 
     function renderMembers() {
       var q = searchInput.value.trim().toLowerCase();
@@ -129,8 +143,13 @@
       var role = document.createElement("div");
       role.className = "member-role";
       role.textContent = m.role.replace(/_/g, " ");
+      var seen = document.createElement("div");
+      seen.className = "member-lastseen";
+      var ts = lastSeenMap[m.uid] || m.lastSeen || 0;
+      seen.textContent = "Last seen: " + timeAgo(ts);
       info.appendChild(name);
       info.appendChild(role);
+      info.appendChild(seen);
       var btn = document.createElement("button");
       btn.className = "dm-btn";
       btn.textContent = "Message";
@@ -144,7 +163,7 @@
       return card;
     }
 
-    var APP_VERSION = "11.30.26 V0.02";
+    var APP_VERSION = "11.30.26 V0.03";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
