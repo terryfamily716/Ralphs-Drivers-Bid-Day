@@ -29,7 +29,7 @@
     .member-info { flex: 1; min-width: 0; }
     .member-name { font-size: 17px; font-weight: 700; }
     .member-role { font-size: 12px; color: #888; margin-top: 2px; text-transform: uppercase; }
-    .member-lastseen { font-size: 11px; color: #666; margin-top: 2px; }
+    .member-lastseen { font-size: 14px; color: #FFD700; margin-top: 2px; }
     .dm-btn { padding: 8px 14px; background: #3b82f6; border: none; border-radius: 8px; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
     .dm-btn:active { background: #2563eb; }
     .unread-badge { display: inline-block; background: #ef4444; color: #fff; font-size: 12px; font-weight: 800; border-radius: 50%; min-width: 20px; height: 20px; line-height: 20px; text-align: center; margin-left: 6px; vertical-align: middle; }
@@ -49,7 +49,7 @@
   <div class="member-list" id="online-list">Loading...</div>
   <div class="section-label offline">Offline</div>
   <div class="member-list" id="offline-list">Loading...</div>
-  <div class="version">11.30.26 V0.05</div>
+  <div class="version">11.30.26 V0.06</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -214,7 +214,7 @@
       return card;
     }
 
-    var APP_VERSION = "11.30.26 V0.05";
+    var APP_VERSION = "11.30.26 V0.06";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
