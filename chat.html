@@ -55,7 +55,7 @@
       <a id="home-link" href="index.html">&larr; Back to Bid Day Live</a>
     </div>
     <div class="online-strip" id="online-strip"><span class="label">Online:</span><span id="online-list">Nobody yet</span></div>
-    <div class="dm-banner" id="dm-banner">Direct Message<span class="close-dm" id="close-dm">&times; Close DM</span></div>
+    <div class="dm-banner" id="dm-banner"><span id="dm-label">Direct Message</span><span class="close-dm" id="close-dm">&times; Close DM</span></div>
   </div>
 
   <div class="join-screen" id="join-screen">
@@ -77,7 +77,7 @@
     <input type="text" id="msg-input" placeholder="Type a message..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
     <button id="send-btn">Send</button>
   </div>
-  <div class="version">11.30.26 V0.07</div>
+  <div class="version">11.30.26 V0.08</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -120,6 +120,7 @@
     var onlineList = document.getElementById("online-list");
     var homeLink = document.getElementById("home-link");
     var dmBanner = document.getElementById("dm-banner");
+    var dmLabel = document.getElementById("dm-label");
     var closeDm = document.getElementById("close-dm");
 
     lastSeen = parseInt(localStorage.getItem("bidday_lastseen") || "0", 10);
@@ -281,9 +282,9 @@
         return;
       }
       try {
-        var myPresence = presenceRef.child(myId);
+        var myPresence = presenceRef.child(myUid);
         myPresence.set({ name: myName, joined: firebase.database.ServerValue.TIMESTAMP }).then(function() {
-          onlineNames[myId] = myName;
+          onlineNames[myUid] = myName;
           refreshOnlineList();
         }).catch(function(err) {
           addSystemMsg("Presence write failed: " + (err.message || err));
@@ -291,6 +292,7 @@
           refreshOnlineList();
         });
         myPresence.onDisconnect().remove();
+        db.ref("profiles/" + myUid).update({ lastSeen: firebase.database.ServerValue.TIMESTAMP });
         connected = true;
         addSystemMsg("Connected to chat. Welcome, " + myName + "!");
       } catch (err) {
@@ -310,7 +312,7 @@
       for (var i = 0; i < keys.length; i++) {
         var key = keys[i];
         var name = onlineNames[key];
-        if (key === myId) continue;
+        if (key === myUid) continue;
         var span = document.createElement("span");
         span.className = "online-name";
         span.textContent = name;
@@ -331,7 +333,7 @@
       dmPartner = partnerUid;
       dmPartnerName = partnerName;
       dmBanner.style.display = "block";
-      dmBanner.childNodes[0].textContent = "Direct Message: " + partnerName;
+      dmLabel.textContent = "Direct Message: " + partnerName;
       messagesDiv.innerHTML = "";
       var pair = [myUid, partnerUid].sort().join("_");
       dmRef = db.ref("bid-day-chat/dms/" + pair);
@@ -358,6 +360,9 @@
         localStorage.setItem("bidday_lastseen", lastSeen);
         unreadCount = 0;
         updateUnreadBadges();
+      }
+      if (myUid) {
+        db.ref("profiles/" + myUid).update({ lastSeen: firebase.database.ServerValue.TIMESTAMP });
       }
       msgInput.value = "";
       msgInput.focus();
@@ -395,7 +400,7 @@
       messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
 
-    var APP_VERSION = "11.30.26 V0.07";
+    var APP_VERSION = "11.30.26 V0.08";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
