@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Bid Day Live - Analytics</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; padding: 16px; }
+    h1 { color: #facc15; margin-bottom: 8px; font-size: 24px; }
+    .sub { color: #aaa; margin-bottom: 20px; }
+    .back { display: inline-block; margin-bottom: 16px; color: #60a5fa; text-decoration: none; }
+    .card { background: #0d0d0d; border: 2px solid #333; border-radius: 12px; padding: 20px; margin-bottom: 16px; max-width: 640px; }
+    .card h2 { font-size: 18px; color: #fff; margin-bottom: 12px; }
+    .card p { font-size: 14px; color: #888; line-height: 1.6; margin-bottom: 16px; }
+    .stripe-btn { display: block; width: 100%; padding: 16px 24px; background: #0d0d0d; border: 3px solid #635bff; border-radius: 10px; color: #635bff; font-size: 18px; font-weight: 700; text-decoration: none; text-align: center; letter-spacing: 0.5px; }
+    .stripe-btn:active { background: #1a1a1a; }
+    .stat-row { display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+    .stat-box { flex: 1; min-width: 120px; background: #0d0d0d; border: 2px solid #333; border-radius: 10px; padding: 14px; text-align: center; }
+    .stat-box .num { font-size: 24px; font-weight: 700; color: #FFD700; }
+    .stat-box .label { font-size: 11px; color: #888; margin-top: 4px; text-transform: uppercase; }
+    .version { color: #FFD700; font-size: 12px; margin-top: 20px; text-align: center; }
+  </style>
+</head>
+<body>
+  <a class="back" href="index.html">&larr; Back to Bid Day Live</a>
+  <h1>Analytics</h1>
+  <p class="sub">Subscriptions, revenue, and driver stats</p>
+
+  <div class="card">
+    <h2>Stripe Dashboard</h2>
+    <p>View live subscriptions, payments, promo code usage, and revenue for Bid Day Live. Manage customers, cancel or refund, and track the seven-day free trials.</p>
+    <a class="stripe-btn" href="https://dashboard.stripe.com/acct_1TS1FL4DDVwz38i7" target="_blank">Open Stripe Dashboard</a>
+  </div>
+
+  <div class="card">
+    <h2>Quick Stats</h2>
+    <div class="stat-row">
+      <div class="stat-box"><div class="num" id="subCount">--</div><div class="label">Active Subs</div></div>
+      <div class="stat-box"><div class="num" id="trialCount">--</div><div class="label">In Trial</div></div>
+      <div class="stat-box"><div class="num" id="mrr">--</div><div class="label">MRR</div></div>
+    </div>
+    <p>Stats refresh when you open the Stripe Dashboard link above. Full breakdown of customers, invoices, and promo redemptions is in Stripe.</p>
+  </div>
+
+  <div class="version">11.30.26 V0.01</div>
+</body>
+</html>
