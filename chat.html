@@ -76,7 +76,7 @@
     <input type="text" id="msg-input" placeholder="Type a message..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
     <button id="send-btn">Send</button>
   </div>
-  <div class="version">11.30.26 V0.05</div>
+  <div class="version">11.30.26 V0.06</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -105,6 +105,9 @@
     var connected = false; var onlineNames = {}; var onlineUids = {};
     var unreadCount = 0; var lastSeen = 0;
     var dmMode = false; var dmPartner = ""; var dmPartnerName = "";
+    var pendingDmUid = null;
+    var urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("dm")) { pendingDmUid = urlParams.get("dm"); }
 
     var joinBtn = document.getElementById("join-btn");
     var joinScreen = document.getElementById("join-screen");
@@ -131,6 +134,10 @@
         dmMode = false; dmPartner = ""; dmPartnerName = "";
         dmBanner.style.display = "none";
         messagesDiv.innerHTML = "";
+        if (pendingDmUid) {
+          window.location.href = "index.html";
+          return;
+        }
         if (chatRef) {
           chatRef.limitToLast(100).on("child_added", function(snap) {
             var msg = snap.val();
@@ -213,6 +220,7 @@
         myUid = user.uid;
         joinSub.textContent = "Welcome back - tap to enter as your profile name";
         joinBtn.disabled = false;
+        if (pendingDmUid) { joinRoom(); }
       } else {
         joinSub.textContent = "Sign in with your profile to start chatting";
         joinBtn.disabled = true;
@@ -240,6 +248,14 @@
         unreadCount = 0;
         updateUnreadBadges();
         connectFirebase();
+        if (pendingDmUid) {
+          db.ref("profiles/" + pendingDmUid).once("value").then(function(psnap) {
+            var pp = psnap.val() || {};
+            var partnerName = ((pp.firstName || "") + " " + (pp.lastName || "")).trim() || "Unknown";
+            startDM(pendingDmUid, partnerName);
+            pendingDmUid = null;
+          });
+        }
       }).catch(function(err) {
         myName = "Anonymous";
         joinScreen.style.display = "none";
@@ -378,7 +394,7 @@
       messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
 
-    var APP_VERSION = "11.30.26 V0.05";
+    var APP_VERSION = "11.30.26 V0.06";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
