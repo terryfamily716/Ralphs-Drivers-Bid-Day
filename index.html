@@ -12,6 +12,9 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
     .hero { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; margin: 16px; border-radius: 12px; }
+    .profile-btn { width: 100%; max-width: 640px; margin-bottom: 20px; padding: 16px 24px; background: #0d0d0d; border: 3px solid #60a5fa; border-radius: 10px; color: #60a5fa; font-size: clamp(18px, 4.5vw, 22px); font-weight: 700; text-decoration: none; display: block; letter-spacing: 0.5px; }
+    .profile-btn:active { background: #1a1a1a; }
+    .profile-note { font-size: 13px; color: #888; margin: -12px 0 20px; max-width: 640px; }
     .sub-tab { width: 100%; max-width: 640px; margin-bottom: 24px; padding: 14px 24px; background: #0d0d0d; border: 3px solid #facc15; border-radius: 10px; color: #facc15; font-size: clamp(18px, 4.5vw, 22px); font-weight: 700; cursor: pointer; letter-spacing: 1px; }
     .sub-tab:active { background: #1a1a1a; }
     .sub-screen { display: none; width: 100%; max-width: 640px; margin-bottom: 24px; padding: 24px; background: #0d0d0d; border: 3px solid #facc15; border-radius: 10px; text-align: center; }
@@ -59,6 +62,8 @@
 </head>
 <body>
   <div class="hero">
+    <a class="profile-btn" href="profile.html">Create Driver Profile (Selfie + Badge)</a>
+    <p class="profile-note">Take a selfie, enter your name, then get badge approval from admin.</p>
     <div class="sub-tab" onclick="document.getElementById('sub-screen').classList.toggle('open')">Subscriptions</div>
     <div class="sub-screen" id="sub-screen">
       <h2>Bid Day Live Subscription</h2>
@@ -98,7 +103,7 @@
     <div class="card-block">
       <p class="site-desc">Bid Day Live is a free resource built for Ralph's Grocery delivery drivers in the Riverside area. It gives drivers real-time access to bid information, schedules, driver memos, DVIR inspection tools, and a chat room to stay connected with the team.</p>
     </div>
-    <div class="version">11.29.26 V0.12</div>
+    <div class="version">11.29.26 V0.15</div>
   </div>
   <div class="ad-slot" id="ad-slot-bottom">
     <!-- AdSense ad unit will go here once approved -->
@@ -106,7 +111,7 @@
   </div>
   <div class="badge-area"></div>
   <script>
-    var APP_VERSION = "11.29.26 V0.12";
+    var APP_VERSION = "11.29.26 V0.15";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
