@@ -24,6 +24,8 @@
     .stat.pending .num { color: #facc15; }
     .stat.approved .num { color: #4ade80; }
     .stat.rejected .num { color: #ef4444; }
+    .stripe-btn { display: block; width: 100%; max-width: 640px; margin-bottom: 20px; padding: 14px 24px; background: #0d0d0d; border: 3px solid #635bff; border-radius: 10px; color: #635bff; font-size: clamp(16px, 4vw, 20px); font-weight: 700; text-decoration: none; text-align: center; letter-spacing: 0.5px; }
+    .stripe-btn:active { background: #1a1a1a; }
     .profile-card { background: #0d0d0d; border: 2px solid #333; border-radius: 12px; padding: 16px; margin-bottom: 16px; display: flex; gap: 16px; align-items: center; }
     .profile-card.pending { border-color: #facc15; }
     .profile-card.approved { border-color: #4ade80; }
@@ -63,9 +65,10 @@
       <div class="stat approved"><div class="num" id="approvedCount">0</div><div class="label">Approved</div></div>
       <div class="stat rejected"><div class="num" id="rejectedCount">0</div><div class="label">Rejected</div></div>
     </div>
+    <a class="stripe-btn" href="https://dashboard.stripe.com/acct_1TS1FL4DDVwz38i7" target="_blank">Open Stripe Dashboard</a>
     <div id="list">Loading profiles...</div>
   </div>
-  <div class="version">11.30.26 V0.01</div>
+  <div class="version">11.30.26 V0.03</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
