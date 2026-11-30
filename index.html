@@ -60,6 +60,9 @@
     .ad-slot { width: 100%; max-width: 728px; margin: 20px auto; min-height: 90px; background: #0d0d0d; border: 1px dashed #444; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #666; font-size: 13px; }
   </style>
   <script data-goatcounter="https://terryfamily.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 </head>
 <body>
   <div class="hero">
@@ -105,15 +108,16 @@
     <div class="card-block">
       <p class="site-desc">Bid Day Live is a free resource built for Ralph's Grocery delivery drivers in the Riverside area. It gives drivers real-time access to bid information, schedules, driver memos, DVIR inspection tools, and a chat room to stay connected with the team.</p>
     </div>
-    <div class="version">11.30.26 V0.02</div>
+    <div class="version">11.30.26 V0.03</div>
   </div>
   <div class="ad-slot" id="ad-slot-bottom">
     <!-- AdSense ad unit will go here once approved -->
     Ad space (ready for AdSense)
   </div>
   <div class="badge-area"></div>
+  <script src="user-bar.js"></script>
   <script>
-    var APP_VERSION = "11.30.26 V0.02";
+    var APP_VERSION = "11.30.26 V0.03";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
