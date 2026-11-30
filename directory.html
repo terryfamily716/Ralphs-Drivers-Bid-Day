@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Bid Day Live - Member Directory</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
+    .header { background: #0d0d0d; border-bottom: 3px solid #ef4444; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 9998; }
+    .header h1 { font-size: clamp(18px, 4vw, 24px); font-weight: 800; color: #fff; }
+    .header a { color: #60a5fa; text-decoration: none; font-size: 16px; font-weight: 600; }
+    .search-box { padding: 12px 16px; background: #0d0d0d; border-bottom: 1px solid #333; }
+    .search-box input { width: 100%; padding: 12px 14px; background: #1a1a1a; border: 2px solid #333; border-radius: 10px; color: #fff; font-size: 16px; }
+    .search-box input:focus { outline: none; border-color: #ef4444; }
+    .section-label { padding: 10px 16px 4px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+    .section-label.online { color: #4ade80; }
+    .section-label.offline { color: #888; }
+    .member-list { padding: 0 16px 16px; }
+    .member-card { background: #0d0d0d; border: 2px solid #333; border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+    .member-card:active { background: #1a1a1a; }
+    .member-card.online { border-color: #4ade80; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    .dot.online { background: #4ade80; }
+    .dot.offline { background: #555; }
+    .member-info { flex: 1; min-width: 0; }
+    .member-name { font-size: 17px; font-weight: 700; }
+    .member-role { font-size: 12px; color: #888; margin-top: 2px; text-transform: uppercase; }
+    .dm-btn { padding: 8px 14px; background: #3b82f6; border: none; border-radius: 8px; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+    .dm-btn:active { background: #2563eb; }
+    .empty { text-align: center; color: #666; font-size: 15px; padding: 40px 16px; }
+    .version { color: #FFD700; font-size: 11px; text-align: center; padding: 4px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Member Directory</h1>
+    <a href="index.html">&larr; Back</a>
+  </div>
+  <div class="search-box">
+    <input type="text" id="search" placeholder="Search members..." autocomplete="off">
+  </div>
+  <div class="section-label online">Online</div>
+  <div class="member-list" id="online-list">Loading...</div>
+  <div class="section-label offline">Offline</div>
+  <div class="member-list" id="offline-list">Loading...</div>
+  <div class="version">11.30.26 V0.01</div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="user-bar.js"></script>
+  <script>
+    var firebaseConfig = {
+      apiKey: "AIzaSyDVSN_ZqKIkzlTbFgOkCrze8F6zIHuFho4",
+      authDomain: "bid-day-chat.firebaseapp.com",
+      databaseURL: "https://bid-day-chat-default-rtdb.firebaseio.com",
+      projectId: "bid-day-chat",
+      storageBucket: "bid-day-chat.firebasestorage.app",
+      messagingSenderId: "484760625011",
+      appId: "1:484760625011:web:5423a150cc158e8692af06"
+    };
+    try { firebase.initializeApp(firebaseConfig); } catch (e) { console.error(e); }
+    var auth = firebase.auth();
+    var db = firebase.database();
+    var allMembers = [];
+    var presenceMap = {};
+
+    var searchInput = document.getElementById("search");
+    var onlineList = document.getElementById("online-list");
+    var offlineList = document.getElementById("offline-list");
+
+    db.ref("profiles").on("value", function(snap) {
+      allMembers = [];
+      if (snap.exists()) {
+        snap.forEach(function(child) {
+          var p = child.val();
+          if (p.badgeStatus === "approved") {
+            allMembers.push({ uid: child.key, firstName: p.firstName || "", lastName: p.lastName || "", role: p.role || "driver" });
+          }
+        });
+      }
+      renderMembers();
+    });
+
+    db.ref("bid-day-chat/presence").on("value", function(snap) {
+      presenceMap = {};
+      if (snap.exists()) {
+        snap.forEach(function(child) {
+          presenceMap[child.key] = true;
+        });
+      }
+      renderMembers();
+    });
+
+    searchInput.addEventListener("input", renderMembers);
+
+    function renderMembers() {
+      var q = searchInput.value.trim().toLowerCase();
+      var online = [];
+      var offline = [];
+      for (var i = 0; i < allMembers.length; i++) {
+        var m = allMembers[i];
+        var full = (m.firstName + " " + m.lastName).trim();
+        if (q && full.toLowerCase().indexOf(q) === -1 && m.role.toLowerCase().indexOf(q) === -1) continue;
+        if (presenceMap[m.uid]) online.push(m); else offline.push(m);
+      }
+      onlineList.innerHTML = "";
+      offlineList.innerHTML = "";
+      if (!online.length) onlineList.innerHTML = "<div class='empty'>No members online</div>";
+      if (!offline.length) offlineList.innerHTML = "<div class='empty'>No offline members</div>";
+      for (var j = 0; j < online.length; j++) onlineList.appendChild(makeCard(online[j], true));
+      for (var k = 0; k < offline.length; k++) offlineList.appendChild(makeCard(offline[k], false));
+    }
+
+    function makeCard(m, isOnline) {
+      var card = document.createElement("div");
+      card.className = "member-card" + (isOnline ? " online" : "");
+      var dot = document.createElement("span");
+      dot.className = "dot " + (isOnline ? "online" : "offline");
+      var info = document.createElement("div");
+      info.className = "member-info";
+      var name = document.createElement("div");
+      name.className = "member-name";
+      name.textContent = (m.firstName + " " + m.lastName).trim() || "Unknown";
+      var role = document.createElement("div");
+      role.className = "member-role";
+      role.textContent = m.role.replace(/_/g, " ");
+      info.appendChild(name);
+      info.appendChild(role);
+      var btn = document.createElement("button");
+      btn.className = "dm-btn";
+      btn.textContent = "Message";
+      btn.addEventListener("click", function(e) {
+        e.stopPropagation();
+        window.location.href = "chat.html?dm=" + m.uid;
+      });
+      card.appendChild(dot);
+      card.appendChild(info);
+      card.appendChild(btn);
+      return card;
+    }
+
+    var APP_VERSION = "11.30.26 V0.01";
+    var stored = localStorage.getItem("bidday_version");
+    if (stored !== APP_VERSION) {
+      localStorage.setItem("bidday_version", APP_VERSION);
+      if (stored !== null) {
+        var bust = "?v=" + Date.now();
+        if (location.search.indexOf("v=") === -1) {
+          location.replace(location.pathway + bust);
+        }
+      }
+    }
+  </script>
+</body>
+</html>
