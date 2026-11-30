@@ -56,6 +56,7 @@
     .site-desc { width: 100%; font-size: clamp(18px, 5vw, 26px); color: #ddd; font-weight: 600; line-height: 1.6; padding: 20px; background: #0d0d0d; border: 3px solid #ef4444; border-radius: 10px; }
     .version { color: #FFD700; font-size: clamp(12px, 3vw, 16px); font-weight: 600; margin-bottom: 16px; }
     .badge-area { margin-top: auto; padding: 16px; text-align: center; }
+    .unread-badge { display: inline-block; background: #ef4444; color: #fff; font-size: 12px; font-weight: 800; border-radius: 50%; min-width: 20px; height: 20px; line-height: 20px; text-align: center; margin-left: 6px; vertical-align: middle; }
   </style>
   <script data-goatcounter="https://terryfamily.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -86,7 +87,7 @@
     <div class="card-block">
       <div class="page-tabs">
         <a class="about" href="about.html">About</a>
-        <a class="directory" href="directory.html">Member Directory</a>
+        <a class="directory" href="directory.html/">Member Directory</a>
       </div>
     </div>
     <div class="card-block">
@@ -106,12 +107,112 @@
     <div class="card-block">
       <p class="site-desc">Bid Day Live is a free resource built for Ralph's Grocery delivery drivers in the Riverside area. It gives drivers real-time access to bid information, schedules, driver memos, DVIR inspection tools, and a chat room to stay connected with the team.</p>
     </div>
-    <div class="version">11.30.26 V0.08</div>
+    <div class="version">11.30.26 V0.09</div>
   </div>
   <div class="badge-area"></div>
   <script src="user-bar.js"></script>
   <script>
-    var APP_VERSION = "11.30.26 V0.08";
+    var firebaseConfig = {
+      apiKey: "AIzaSyDVSN_ZqKIkzlTbFgOkCrze8F6zIHuFho4",
+      authDomain: "bid-day-chat.firebaseapp.com",
+      databaseURL: "https://bid-day-chat-default-rtdb.firebaseio.com",
+      projectId: "bid-day-chat",
+      storageBucket: "bid-day-chat.firebasestorage.app",
+      messagingSenderId: "484760625011",
+      appId: "1:484760625011:web:5423a150cc158e8692af06"
+    };
+    try { firebase.initializeApp(firebaseConfig); } catch (e) { console.error(e); }
+    var auth = firebase.auth();
+    var db = firebase.database();
+    var myUid = "";
+    var myLastSeen = 0;
+    var unreadCount = 0;
+
+    auth.onAuthStateChanged(function(user) {
+      if (user) {
+        myUid = user.uid;
+        db.ref("profiles/" + myUid).once("value").then(function(snap) {
+          var p = snap.val() || {};
+          myLastSeen = p.lastSeen || 0;
+          checkUnread();
+        });
+      }
+    });
+
+    function checkUnread() {
+      if (!myUid) return;
+      unreadCount = 0;
+      db.ref("bid-day-chat/messages").limitToLast(100).once("value").then(function(snap) {
+        if (snap.exists()) {
+          snap.forEach(function(child) {
+            var msg = child.val();
+            if ((msg.time || 0) > myLastSeen && msg.name) {
+              unreadCount++;
+            }
+          });
+        }
+        db.ref("bid-day-chat/dms").once("value").then(function(dsnap) {
+          if (dsnap.exists()) {
+            dsnap.forEach(function(pairSnap) {
+              var pairKey = pairSnap.key;
+              if (pairKey.indexOf(myUid) === -1) return;
+              pairSnap.forEach(function(msgSnap) {
+                var msg = msgSnap.val();
+                if ((msg.time || 0) > myLastSeen) {
+                  unreadCount++;
+                }
+              });
+            });
+          }
+          updateLandingBadges();
+        });
+      });
+    }
+
+    function updateLandingBadges() {
+      var menuBtn = document.querySelector(".menu-btn");
+      var chatLink = document.querySelector(".menu-list a.chat");
+      var existingMenu = menuBtn ? menuBtn.querySelector(".unread-badge") : null;
+      var existingChat = chatLink ? chatLink.querySelector(".unread-badge") : null;
+      if (unreadCount > 0) {
+        if (menuBtn && !existingMenu) {
+          var b1 = document.createElement("span");
+          b1.className = "unread-badge";
+          b1.textContent = unreadCount > 99 ? "99+" : unreadCount;
+          menuBtn.appendChild(b1);
+        } else if (existingMenu) { existingMenu.textContent = unreadCount > 99 ? "99+" : unreadCount; }
+        if (chatLink && !existingChat) {
+          var b2 = document.createElement("span");
+          b2.className = "unread-badge";
+          b2.textContent = unreadCount > 99 ? "99+" : unreadCount;
+          chatLink.appendChild(b2);
+        } else if (existingChat) { existingChat.textContent = unreadCount > 99 ? "99+" : unreadCount; }
+      } else {
+        if (existingMenu) existingMenu.remove();
+        if (existingChat) existingChat.remove();
+      }
+    }
+
+    var menuWrap = document.querySelector(".menu-wrap");
+    if (menuWrap) {
+      var menuBtn = menuWrap.querySelector(".menu-btn");
+      if (menuBtn) {
+        menuBtn.addEventListener("click", function() {
+          var list = menuWrap.querySelector(".menu-list");
+          if (list && list.classList.contains("open")) {
+            var chatBadge = list.querySelector("a.chat .unread-badge");
+            if (chatBadge) chatBadge.remove();
+            unreadCount = 0;
+            updateLandingBadges();
+            if (myUid) {
+              db.ref("profiles/" + myUid).update({ lastSeen: firebase.database.ServerValue.TIMESTAMP });
+            }
+          }
+        });
+      }
+    }
+
+    var APP_VERSION = "11.30.26 V0.09";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
