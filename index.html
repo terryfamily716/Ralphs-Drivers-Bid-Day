@@ -7,7 +7,6 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Ralph's Drivers Bid Day Live</title>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6092115351956520" crossorigin="anonymous"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
@@ -37,7 +36,7 @@
     .page-tabs { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .page-tabs a { flex: 1; text-align: center; color: #fff; text-decoration: none; font-size: clamp(18px, 5vw, 24px); font-weight: 700; padding: 16px; border-radius: 10px; background: #0d0d0d; }
     .page-tabs a.about { border: 3px solid #60a5fa; color: #60a5fa; }
-    .page-tabs a.contact { border: 3px solid #4ade80; color: #4ade80; }
+    .page-tabs a.directory { border: 3px solid #c084fc; color: #c084fc; }
     .page-tabs a:active { background: #1a1a1a; }
     .menu-wrap { position: relative; width: 70%; max-width: 280px; margin: 0 auto; }
     .menu-btn { display: block; width: 100%; text-align: center; padding: 16px; background: #0d0d0d; border: 3px solid #ef4444; border-radius: 10px; color: #fff; font-size: 20px; font-weight: 700; cursor: pointer; }
@@ -51,14 +50,12 @@
     .menu-list a.schedule { color: #4ade80; }
     .menu-list a.dvir { color: #f97316; }
     .menu-list a.chat { color: #2dd4bf; }
-    .menu-list a.directory { color: #38bdf8; }
     .menu-list a.stores { color: #a78bfa; }
     .menu-list a.admin { color: #ef4444; }
     .menu-list a:active { background: #1a1a1a; }
     .site-desc { width: 100%; font-size: clamp(18px, 5vw, 26px); color: #ddd; font-weight: 600; line-height: 1.6; padding: 20px; background: #0d0d0d; border: 3px solid #ef4444; border-radius: 10px; }
     .version { color: #FFD700; font-size: clamp(12px, 3vw, 16px); font-weight: 600; margin-bottom: 16px; }
     .badge-area { margin-top: auto; padding: 16px; text-align: center; }
-    .ad-slot { width: 100%; max-width: 728px; margin: 20px auto; min-height: 90px; background: #0d0d0d; border: 1px dashed #444; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #666; font-size: 13px; }
   </style>
   <script data-goatcounter="https://terryfamily.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -89,7 +86,7 @@
     <div class="card-block">
       <div class="page-tabs">
         <a class="about" href="about.html">About</a>
-        <a class="contact" href="contact.html">Contact</a>
+        <a class="directory" href="directory.html">Member Directory</a>
       </div>
     </div>
     <div class="card-block">
@@ -101,7 +98,6 @@
           <a class="schedule" href="schedule.html">Driver Schedule</a>
           <a class="dvir" href="dvir.html">DVIR</a>
           <a class="chat" href="chat.html">Chat</a>
-          <a class="directory" href="directory.html">Member Directory</a>
           <a class="stores" href="https://ralphsdrivers.weebly.com/1-99.html" target="_blank">Store Locations</a>
           <a class="admin" href="admin.html">Admin</a>
         </div>
@@ -110,16 +106,12 @@
     <div class="card-block">
       <p class="site-desc">Bid Day Live is a free resource built for Ralph's Grocery delivery drivers in the Riverside area. It gives drivers real-time access to bid information, schedules, driver memos, DVIR inspection tools, and a chat room to stay connected with the team.</p>
     </div>
-    <div class="version">11.30.26 V0.07</div>
-  </div>
-  <div class="ad-slot" id="ad-slot-bottom">
-    <!-- AdSense ad unit will go here once approved -->
-    Ad space (ready for AdSense)
+    <div class="version">11.30.26 V0.08</div>
   </div>
   <div class="badge-area"></div>
   <script src="user-bar.js"></script>
   <script>
-    var APP_VERSION = "11.30.26 V0.07";
+    var APP_VERSION = "11.30.26 V0.08";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
