@@ -7,7 +7,6 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Bid Day Chat - Ralph's Drivers</title>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6092115351956520" crossorigin="anonymous"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
@@ -19,10 +18,9 @@
     .join-screen { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px; text-align: center; }
     .join-screen h2 { font-size: clamp(22px, 5vw, 32px); margin-bottom: 8px; }
     .join-screen p { color: #888; font-size: 15px; margin-bottom: 24px; }
-    .join-screen input { width: 100%; max-width: 320px; padding: 14px 16px; background: #0d0d0d; border: 2px solid #333; border-radius: 10px; color: #fff; font-size: 18px; margin-bottom: 16px; text-align: center; }
-    .join-screen input:focus { outline: none; border-color: #ef4444; }
     .join-screen button { width: 100%; max-width: 320px; padding: 14px; background: #22c55e; border: none; border-radius: 10px; color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; }
     .join-screen button:active { background: #16a34a; }
+    .join-screen button:disabled { opacity: 0.5; }
     .disclaimers { width: 100%; max-width: 320px; margin-top: 20px; text-align: left; background: #0d0d0d; border: 1px solid #333; border-radius: 10px; padding: 14px; font-size: 13px; color: #aaa; line-height: 1.6; }
     .disclaimers strong { color: #fff; display: block; margin-bottom: 6px; font-size: 14px; }
     .chat-screen { flex: 1; display: none; flex-direction: column; }
@@ -52,9 +50,8 @@
 
   <div class="join-screen" id="join-screen">
     <h2>Join the Room</h2>
-    <p>Enter your display name to start chatting</p>
-    <input type="text" id="display-name" placeholder="Your name (optional)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="20">
-    <button id="join-btn">Enter Chat Room</button>
+    <p id="join-sub">Sign in with your profile to start chatting</p>
+    <button id="join-btn">Enter Room</button>
     <div class="disclaimers">
       <strong>Room Rules</strong>
       Keep it clean - no profanity.<br>
@@ -70,9 +67,10 @@
       <button id="send-btn">Send</button>
     </div>
   </div>
-  <div class="version">11.29.26 V1.17</div>
+  <div class="version">11.30.26 V0.01</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script>
     var firebaseConfig = {
@@ -90,6 +88,7 @@
     } catch (e) {
       console.error("Firebase init failed", e);
     }
+    var auth = firebase.auth();
     var db = null;
     var chatRef = null;
     var presenceRef = null;
@@ -105,9 +104,9 @@
     var connected = false;
     var onlineNames = {};
 
-    var nameInput = document.getElementById("display-name");
     var joinBtn = document.getElementById("join-btn");
     var joinScreen = document.getElementById("join-screen");
+    var joinSub = document.getElementById("join-sub");
     var chatScreen = document.getElementById("chat-screen");
     var messagesDiv = document.getElementById("messages");
     var msgInput = document.getElementById("msg-input");
@@ -138,19 +137,44 @@
 
     joinBtn.addEventListener("click", joinRoom);
 
-    nameInput.addEventListener("keydown", function(e) {
-      if (e.key === "Enter") joinRoom();
+    auth.onAuthStateChanged(function(user) {
+      if (user) {
+        joinSub.textContent = "Welcome back - tap to enter as your profile name";
+        joinBtn.disabled = false;
+      } else {
+        joinSub.textContent = "Sign in with your profile to start chatting";
+        joinBtn.disabled = true;
+      }
     });
 
     function joinRoom() {
-      myName = nameInput.value.trim().slice(0, 20);
-      if (!myName) myName = "Anonymous";
-      joinScreen.style.display = "none";
-      chatScreen.classList.add("active");
-      msgInput.disabled = false;
-      sendBtn.disabled = false;
-      msgInput.focus();
-      connectFirebase();
+      var user = auth.currentUser;
+      if (!user) {
+        addSystemMsg("Please sign in first on the login page, then return here.");
+        setTimeout(function() { location.href = "login.html"; }, 2500);
+        return;
+      }
+      // Pull display name from profile
+      db.ref("profiles/" + user.uid).once("value").then(function(snap) {
+        var p = snap.val() || {};
+        myName = ((p.firstName || "") + " " + (p.lastName || "")).trim();
+        if (!myName) myName = "Anonymous";
+        joinScreen.style.display = "none";
+        chatScreen.classList.add("active");
+        msgInput.disabled = false;
+        sendBtn.disabled = false;
+        msgInput.focus();
+        connectFirebase();
+      }).catch(function(err) {
+        myName = "Anonymous";
+        joinScreen.style.display = "none";
+        chatScreen.classList.add("active");
+        msgInput.disabled = false;
+        sendBtn.disabled = false;
+        msgInput.focus();
+        connectFirebase();
+        addSystemMsg("Could not load profile name: " + (err.message || err));
+      });
     }
 
     function connectFirebase() {
@@ -250,7 +274,7 @@
       messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
 
-    var APP_VERSION = "11.29.26 V1.17";
+    var APP_VERSION = "11.30.26 V0.01";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
