@@ -40,6 +40,7 @@
     .input-bar button { padding: 12px 20px; background: #ef4444; border: none; border-radius: 10px; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
     .input-bar button:active { background: #dc2626; }
     .version { color: #FFD700; font-size: 11px; text-align: center; padding: 4px; }
+    .unread-badge { display: inline-block; background: #ef4444; color: #fff; font-size: 12px; font-weight: 800; border-radius: 50%; min-width: 20px; height: 20px; line-height: 20px; text-align: center; margin-left: 6px; vertical-align: middle; }
   </style>
 </head>
 <body>
@@ -70,7 +71,7 @@
     <input type="text" id="msg-input" placeholder="Type a message..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
     <button id="send-btn">Send</button>
   </div>
-  <div class="version">11.30.26 V0.03</div>
+  <div class="version">11.30.26 V0.04</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -107,6 +108,8 @@
     var myId = "user-" + Math.random().toString(36).slice(2, 10);
     var connected = false;
     var onlineNames = {};
+    var unreadCount = 0;
+    var lastSeen = 0;
 
     var joinBtn = document.getElementById("join-btn");
     var joinScreen = document.getElementById("join-screen");
@@ -118,6 +121,8 @@
     var onlineList = document.getElementById("online-list");
     var homeLink = document.getElementById("home-link");
 
+    lastSeen = parseInt(localStorage.getItem("bidday_lastseen") || "0", 10);
+
     if (homeLink) {
       homeLink.addEventListener("click", function(e) {
         e.preventDefault();
@@ -125,7 +130,6 @@
       });
     }
 
-    // Listen to presence as soon as the page loads so the online list shows before joining
     if (presenceRef) {
       presenceRef.on("value", function(snap) {
         onlineNames = {};
@@ -137,6 +141,62 @@
         }
         refreshOnlineList();
       });
+    }
+
+    if (chatRef) {
+      chatRef.limitToLast(100).on("child_added", function(snap) {
+        var msg = snap.val();
+        var msgTime = msg.time || 0;
+        if (msgTime > lastSeen && msg.name !== myName) {
+          unreadCount++;
+          updateUnreadBadges();
+        }
+        if (chatScreen.classList.contains("active")) {
+          showMessage(msg.name, msg.text, msg.name === myName);
+        }
+      });
+    }
+
+    function updateUnreadBadges() {
+      var menuBtn = document.querySelector(".menu-btn");
+      var chatLink = document.querySelector(".menu-list a.chat");
+      var existingMenu = menuBtn ? menuBtn.querySelector(".unread-badge") : null;
+      var existingChat = chatLink ? chatLink.querySelector(".unread-badge") : null;
+      if (unreadCount > 0) {
+        if (menuBtn && !existingMenu) {
+          var b1 = document.createElement("span");
+          b1.className = "unread-badge";
+          b1.textContent = unreadCount > 99 ? "99+" : unreadCount;
+          menuBtn.appendChild(b1);
+        } else if (existingMenu) {
+          existingMenu.textContent = unreadCount > 99 ? "99+" : unreadCount;
+        }
+        if (chatLink && !existingChat) {
+          var b2 = document.createElement("span");
+          b2.className = "unread-badge";
+          b2.textContent = unreadCount > 99 ? "99+" : unreadCount;
+          chatLink.appendChild(b2);
+        } else if (existingChat) {
+          existingChat.textContent = unreadCount > 99 ? "99+" : unreadCount;
+        }
+      } else {
+        if (existingMenu) existingMenu.remove();
+        if (existingChat) existingChat.remove();
+      }
+    }
+
+    var menuWrap = document.querySelector(".menu-wrap");
+    if (menuWrap) {
+      var menuBtn = menuWrap.querySelector(".menu-btn");
+      if (menuBtn) {
+        menuBtn.addEventListener("click", function() {
+          var list = menuWrap.querySelector(".menu-list");
+          if (list && list.classList.contains("open")) {
+            var chatBadge = list.querySelector("a.chat .unread-badge");
+            if (chatBadge) chatBadge.remove();
+          }
+        });
+      }
     }
 
     joinBtn.addEventListener("click", joinRoom);
@@ -158,7 +218,6 @@
         setTimeout(function() { location.href = "login.html"; }, 2500);
         return;
       }
-      // Pull display name from profile
       db.ref("profiles/" + user.uid).once("value").then(function(snap) {
         var p = snap.val() || {};
         myName = ((p.firstName || "") + " " + (p.lastName || "")).trim();
@@ -168,6 +227,10 @@
         msgInput.disabled = false;
         sendBtn.disabled = false;
         msgInput.focus();
+        lastSeen = Date.now();
+        localStorage.setItem("bidday_lastseen", lastSeen);
+        unreadCount = 0;
+        updateUnreadBadges();
         connectFirebase();
       }).catch(function(err) {
         myName = "Anonymous";
@@ -176,6 +239,10 @@
         msgInput.disabled = false;
         sendBtn.disabled = false;
         msgInput.focus();
+        lastSeen = Date.now();
+        localStorage.setItem("bidday_lastseen", lastSeen);
+        unreadCount = 0;
+        updateUnreadBadges();
         connectFirebase();
         addSystemMsg("Could not load profile name: " + (err.message || err));
       });
@@ -199,14 +266,6 @@
           refreshOnlineList();
         });
         myPresence.onDisconnect().remove();
-
-        if (chatRef) {
-          chatRef.limitToLast(100).on("child_added", function(snap) {
-            var msg = snap.val();
-            showMessage(msg.name, msg.text, msg.name === myName);
-          });
-        }
-
         connected = true;
         addSystemMsg("Connected to chat. Welcome, " + myName + "!");
       } catch (err) {
@@ -244,6 +303,10 @@
       chatRef.push({ name: myName, text: text, time: firebase.database.ServerValue.TIMESTAMP });
       msgInput.value = "";
       msgInput.focus();
+      lastSeen = Date.now();
+      localStorage.setItem("bidday_lastseen", lastSeen);
+      unreadCount = 0;
+      updateUnreadBadges();
     }
 
     sendBtn.addEventListener("click", sendMessage);
@@ -278,14 +341,14 @@
       messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
 
-    var APP_VERSION = "11.30.26 V0.03";
+    var APP_VERSION = "11.30.26 V0.04";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
       if (stored !== null) {
         var bust = "?v=" + Date.now();
         if (location.search.indexOf("v=") === -1) {
-          location.replace(location.pathway + bust);
+          location.replace(location.pathname + bust);
         }
       }
     }
