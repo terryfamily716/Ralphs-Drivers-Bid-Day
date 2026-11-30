@@ -54,7 +54,7 @@
     <p class="note">After profile creation you'll be sent to the subscription page (7-day free trial then $3.99/month). Administrator reviews selfies.</p>
   </div>
   <a class="back" href="index.html">&larr; Back to Bid Day Live</a>
-  <div class="version">11.29.26 V0.14</div>
+  <div class="version">11.30.26 V0.03</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -87,14 +87,35 @@
       }
       var reader = new FileReader();
       reader.onload = function(e) {
-        selfieDataUrl = e.target.result;
-        var preview = document.getElementById("selfiePreview");
-        preview.src = selfieDataUrl;
-        preview.classList.add("show");
-        document.getElementById("selfiePrompt").textContent = "Tap to retake selfie";
-        showMsg("", false);
+        compressImage(e.target.result, 800, 0.6, function(compressed) {
+          selfieDataUrl = compressed;
+          var preview = document.getElementById("selfiePreview");
+          preview.src = selfieDataUrl;
+          preview.classList.add("show");
+          document.getElementById("selfiePrompt").textContent = "Tap to retake selfie";
+          showMsg("", false);
+        });
       };
       reader.readAsDataURL(file);
+    }
+
+    function compressImage(dataUrl, maxWidth, quality, callback) {
+      var img = new Image();
+      img.onload = function() {
+        var canvas = document.createElement("canvas");
+        var width = img.width;
+        var height = img.height;
+        if (width > maxWidth) {
+          height = Math.round(height * maxWidth / width);
+          width = maxWidth;
+        }
+        canvas.width = width;
+        canvas.height = height;
+        var ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        callback(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.src = dataUrl;
     }
 
     function showMsg(text, isError) {
@@ -121,7 +142,6 @@
 
       auth.onAuthStateChanged(function(user) {
         if (!user) {
-          // If not logged in, create a temporary or redirect to login first
           showMsg("Please sign in or create an account first on the login page, then return here.", true);
           btn.disabled = false;
           btn.textContent = "Create Profile & Continue";
@@ -136,7 +156,6 @@
       var uid = user.uid;
       var isAdmin = (user.email === ADMIN_EMAIL);
       var storageRef = storage.ref("selfies/" + uid + "/selfie.jpg");
-      // Convert data URL to blob
       fetch(selfieDataUrl)
         .then(function(res) { return res.blob(); })
         .then(function(blob) {
@@ -161,7 +180,6 @@
         .then(function() {
           showMsg("Profile saved. Redirecting to subscription...", false);
           setTimeout(function() {
-            // Send to Stripe live payment link
             location.href = "https://buy.stripe.com/4gMaEQbcWblIall5Id63K08";
           }, 1200);
         })
