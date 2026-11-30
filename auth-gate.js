@@ -1,6 +1,6 @@
 // Bid Day Live auth gate
-// Include this script on any page that should require a logged-in driver.
-// For now it only checks login. Subscription status check will be added once the Stripe extension is installed.
+// Requires login. Admin (terryfamily716@gmail.com) has full access.
+// Others need a profile; subscription check will be added when Stripe extension is ready.
 
 (function() {
   var firebaseConfig = {
@@ -13,6 +13,7 @@
     appId: "1:484760625011:web:5423a150cc158e8692af06",
     measurementId: "G-ZQZ2EJTKEX"
   };
+  var ADMIN_EMAIL = "terryfamily716@gmail.com";
 
   function loadScript(src, cb) {
     var s = document.createElement("script");
@@ -27,26 +28,41 @@
       if (!firebase.apps || !firebase.apps.length) {
         firebase.initializeApp(firebaseConfig);
       }
-    } catch (e) {
-      console.warn("Firebase init in gate", e);
-    }
+    } catch (e) {}
 
     var auth = firebase.auth();
+    var db = firebase.database();
+
     auth.onAuthStateChanged(function(user) {
       if (!user) {
-        // Not logged in — send to login page
         var here = encodeURIComponent(location.pathname + location.search);
         location.replace("login.html?next=" + here);
+        return;
       }
-      // Logged in — page can continue.
-      // Later: check Firestore customers/{uid}/subscriptions for active status
-      // and redirect if no active subscription.
+      if (user.email === ADMIN_EMAIL) {
+        // Admin full access — no further checks
+        return;
+      }
+      // Non-admin: check for profile
+      db.ref("profiles/" + user.uid).once("value").then(function(snap) {
+        if (!snap.exists()) {
+          location.replace("profile.html");
+          return;
+        }
+        var profile = snap.val();
+        // For now allow if profile exists. Later add: if (!profile.subscriptionActive && !isInTrial) redirect to subscription
+        // if (profile.badgeStatus !== "approved") { show pending message or redirect }
+      }).catch(function() {
+        // If DB fails, allow through for now so site doesn't break
+      });
     });
   }
 
-  if (typeof firebase === "undefined" || !firebase.auth) {
+  if (typeof firebase === "undefined" || !firebase.auth || !firebase.database) {
     loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js", function() {
-      loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js", startGate);
+      loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js", function() {
+        loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js", startGate);
+      });
     });
   } else {
     startGate();
