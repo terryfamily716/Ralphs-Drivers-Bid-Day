@@ -32,6 +32,7 @@
     .member-lastseen { font-size: 11px; color: #666; margin-top: 2px; }
     .dm-btn { padding: 8px 14px; background: #3b82f6; border: none; border-radius: 8px; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
     .dm-btn:active { background: #2563eb; }
+    .unread-badge { display: inline-block; background: #ef4444; color: #fff; font-size: 12px; font-weight: 800; border-radius: 50%; min-width: 20px; height: 20px; line-height: 20px; text-align: center; margin-left: 6px; vertical-align: middle; }
     .empty { text-align: center; color: #666; font-size: 15px; padding: 40px 16px; }
     .version { color: #FFD700; font-size: 11px; text-align: center; padding: 4px; }
   </style>
@@ -48,7 +49,7 @@
   <div class="member-list" id="online-list">Loading...</div>
   <div class="section-label offline">Offline</div>
   <div class="member-list" id="offline-list">Loading...</div>
-  <div class="version">11.30.26 V0.04</div>
+  <div class="version">11.30.26 V0.05</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -70,10 +71,24 @@
     var allMembers = [];
     var presenceMap = {};
     var lastSeenMap = {};
+    var myUid = "";
+    var myLastSeen = 0;
+    var dmUnreadMap = {};
 
     var searchInput = document.getElementById("search");
     var onlineList = document.getElementById("online-list");
     var offlineList = document.getElementById("offline-list");
+
+    auth.onAuthStateChanged(function(user) {
+      if (user) {
+        myUid = user.uid;
+        db.ref("profiles/" + myUid).once("value").then(function(snap) {
+          var p = snap.val() || {};
+          myLastSeen = p.lastSeen || 0;
+          renderMembers();
+        });
+      }
+    });
 
     db.ref("profiles").on("value", function(snap) {
       allMembers = [];
@@ -96,6 +111,35 @@
           var val = child.val();
           presenceMap[child.key] = true;
           lastSeenMap[child.key] = val.joined || 0;
+        });
+      }
+      renderMembers();
+    });
+
+    db.ref("bid-day-chat/dms").on("value", function(snap) {
+      dmUnreadMap = {};
+      if (snap.exists() && myUid) {
+        snap.forEach(function(pairSnap) {
+          var pairKey = pairSnap.key;
+          if (pairKey.indexOf(myUid) === -1) return;
+          var parts = pairKey.split("_");
+          var otherUid = parts[0] === myUid ? parts[1] : parts[0];
+          var count = 0;
+          var myName = "";
+          for (var i = 0; i < allMembers.length; i++) {
+            if (allMembers[i].uid === myUid) {
+              myName = (allMembers[i].firstName + " " + allMembers[i].lastName).trim();
+              break;
+            }
+          }
+          pairSnap.forEach(function(msgSnap) {
+            var msg = msgSnap.val();
+            var msgTime = msg.time || 0;
+            if (msgTime > myLastSeen && msg.name !== myName) {
+              count++;
+            }
+          });
+          if (count > 0) dmUnreadMap[otherUid] = count;
         });
       }
       renderMembers();
@@ -140,6 +184,12 @@
       var name = document.createElement("div");
       name.className = "member-name";
       name.textContent = (m.firstName + " " + m.lastName).trim() || "Unknown";
+      if (dmUnreadMap[m.uid]) {
+        var badge = document.createElement("span");
+        badge.className = "unread-badge";
+        badge.textContent = dmUnreadMap[m.uid] > 99 ? "99+" : dmUnreadMap[m.uid];
+        name.appendChild(badge);
+      }
       var role = document.createElement("div");
       role.className = "member-role";
       role.textContent = m.role.replace(/_/g, " ");
@@ -164,14 +214,14 @@
       return card;
     }
 
-    var APP_VERSION = "11.30.26 V0.04";
+    var APP_VERSION = "11.30.26 V0.05";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
       if (stored !== null) {
         var bust = "?v=" + Date.now();
         if (location.search.indexOf("v=") === -1) {
-          location.replace(location.pathname + location.search + bust);
+          location.replace(location.basename ? location.basename : location.hostname);
         }
       }
     }
