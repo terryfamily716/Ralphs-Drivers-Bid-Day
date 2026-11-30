@@ -6,171 +6,171 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Ralph's Drivers Bid Day Live - Create Profile</title>
+  <title>Bid Day Live - Create Driver Profile</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
-    header { flex-shrink: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; }
-    header h1 { font-size: clamp(28px, 8vw, 64px); font-weight: 800; line-height: 1.1; margin-bottom: 16px; }
-    header p { font-size: clamp(16px, 4vw, 28px); color: #4ade80; font-weight: 600; }
-    .version { color: #FFD700; font-size: clamp(12px, 3vw, 16px); font-weight: 600; margin-top: 4px; }
-    .back-link { display: block; text-align: center; padding: 10px 16px; background: #0d0d0d; border-top: 1px solid #333; color: #60a5fa; text-decoration: none; font-size: 13px; font-weight: 600; flex-shrink: 0; }
-    .back-link:active { background: #1a1a1a; }
-    .form-area { flex: 1; overflow-y: auto; padding: 0 16px 16px; max-width: 520px; width: 100%; margin: 0 auto; }
-    .card { background: #0d0d0d; border: 4px solid #ef4444; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
-    .field { margin-bottom: 16px; }
-    .field label { display: block; font-size: 13px; color: #9ca3af; margin-bottom: 6px; font-weight: 600; }
-    .field label .req { color: #ef4444; }
-    .field input[type="text"], .field select { width: 100%; padding: 12px 14px; border-radius: 8px; border: 1px solid #2d3748; background: #0f1419; color: #e7e9ea; font-size: 15px; }
-    .field input[type="text"]:focus, .field select:focus { outline: none; border-color: #3b82f6; }
-    .field select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewView='0 0 12 8'%3E%3Cpath fill='%239ca3af' d='M1.41 0L6 4.58L10.59 0L12 1.41l-6 6l-6-6L1.41 0z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
-    .note { font-size: 12px; color: #6b7280; margin-top: 10px; line-height: 1.5; }
-    .note span { color: #f59e0b; }
-    .btn { display: block; width: 100%; padding: 16px; border-radius: 12px; border: none; font-size: 17px; font-weight: 600; cursor: pointer; background: #3b82f6; color: #fff; text-align: center; }
-    .btn:active { background: #2563eb; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .msg { display: none; padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; text-align: center; }
-    .msg.success { background: #14532d; color: #4ade80; display: block; }
-    .msg.error { background: #7f1d1d; color: #fca5a5; display: block; }
-    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); z-index: 1000; align-items: center; justify-content: center; padding: 24px; }
-    .overlay.show { display: flex; }
-    .overlay-box { background: #0d0d0d; border-radius: 16px; padding: 32px 24px; max-width: 400px; width: 100%; text-align: center; border: 4px solid #ef4444; }
-    .overlay-box h2 { font-size: 20px; color: #4ade80; margin-bottom: 16px; }
-    .overlay-box p { font-size: 15px; color: #e7e9ea; line-height: 1.6; margin-bottom: 24px; }
-    .overlay-box .btn { background: #3b82f6; color: white; }
-    @media (orientation: landscape) {
-      header { padding: 12px; }
-      header h1 { font-size: clamp(24px, 6vw, 48px); }
-      header p { font-size: clamp(14px, 3vw, 22px); }
-      .back-link { padding: 6px 16px; font-size: 12px; }
-      .form-area { padding: 0 16px 8px; }
-      .card { padding: 14px; margin-bottom: 10px; }
-    }
+    body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 16px; }
+    .card { width: 100%; max-width: 480px; background: #0d0d0d; border: 3px solid #facc15; border-radius: 12px; padding: 24px; margin-top: 20px; }
+    h1 { font-size: clamp(22px, 5vw, 28px); text-align: center; color: #facc15; margin-bottom: 8px; }
+    .sub { text-align: center; color: #aaa; font-size: 14px; margin-bottom: 20px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 13px; color: #ccc; margin-bottom: 6px; font-weight: 600; }
+    input[type="text"], input[type="email"] { width: 100%; padding: 12px 14px; background: #1a1a1a; border: 2px solid #333; border-radius: 8px; color: #fff; font-size: 16px; }
+    input:focus { outline: none; border-color: #facc15; }
+    .selfie-box { border: 2px dashed #facc15; border-radius: 12px; padding: 24px; text-align: center; margin-bottom: 14px; cursor: pointer; background: #0d0d0d; }
+    .selfie-box:active { background: #1a1a1a; }
+    .selfie-preview { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; margin: 0 auto 10px; display: none; border: 3px solid #facc15; }
+    .selfie-preview.show { display: block; }
+    button { width: 100%; padding: 16px; background: #facc15; border: none; border-radius: 10px; color: #000; font-size: 17px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+    button:active { opacity: 0.85; }
+    button:disabled { opacity: 0.5; }
+    .msg { text-align: center; min-height: 20px; font-size: 14px; margin-top: 10px; }
+    .msg.error { color: #f87171; }
+    .msg.success { color: #4ade80; }
+    .note { font-size: 12px; color: #888; margin-top: 12px; line-height: 1.5; text-align: center; }
+    .back { display: block; text-align: center; margin-top: 16px; color: #60a5fa; text-decoration: none; }
+    .version { color: #FFD700; font-size: 12px; margin-top: 16px; text-align: center; }
   </style>
 </head>
 <body>
-  <a class="back-link" href="index.html">&larr; Back to Home</a>
-  <header>
-    <h1>Create Profile</h1>
-    <p>Join Riverside DC Drivers</p>
-    <div class="version">11.24.26 V0.08</div>
-  </header>
-  <div class="form-area">
-    <div class="card">
-      <div id="msg" class="msg"></div>
-      <div class="field">
-        <label>First Name <span class="req">*</span></label>
-        <input type="text" id="firstName" placeholder="Enter first name">
-      </div>
-      <div class="field">
-        <label>Last Name <span class="req">*</span></label>
-        <input type="text" id="lastName" placeholder="Enter last name">
-      </div>
-      <div class="field">
-        <label>Company <span class="req">*</span></label>
-        <select id="company">
-          <option value="">Select your company</option>
-          <option value="ralphs">Ralph's Grocery</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>Role <span class="req">*</span></label>
-        <select id="role">
-          <option value="">Select your role</option>
-          <option value="driver">Driver</option>
-          <option value="shop_steward">Shop Steward</option>
-        </select>
-      </div>
-      <div class="note"><span>&#9888; Approval required:</span> Your profile is created as pending. The administrator approves it manually before you can access menus, memos, tabs, DVIR, or chat.</div>
+  <div class="card">
+    <h1>Create Your Driver Profile</h1>
+    <p class="sub">Selfie + name required. Then subscribe to unlock tools.</p>
+    <div class="field">
+      <label>First Name *</label>
+      <input type="text" id="firstName" placeholder="First name" autocomplete="given-name">
     </div>
-    <button class="btn" id="submitBtn" onclick="submitProfile()">Create Profile</button>
-  </div>
-  <div class="overlay" id="overlay">
-    <div class="overlay-box">
-      <h2>Profile Created</h2>
-      <p id="overlayText">Your profile is pending approval. The administrator will review it and you'll be notified once approved.</p>
-      <button class="btn" onclick="closeOverlay()">OK</button>
+    <div class="field">
+      <label>Last Name *</label>
+      <input type="text" id="lastName" placeholder="Last name" autocomplete="family-name">
     </div>
+    <div class="selfie-box" id="selfieBox" onclick="document.getElementById('selfieInput').click()">
+      <img id="selfiePreview" class="selfie-preview" alt="Selfie preview">
+      <div id="selfiePrompt">Tap to take or choose selfie *</div>
+    </div>
+    <input type="file" id="selfieInput" accept="image/*" capture="user" style="display:none" onchange="handleSelfie(this)">
+    <button id="submitBtn" onclick="submitProfile()">Create Profile & Continue</button>
+    <div class="msg" id="msg"></div>
+    <p class="note">After profile creation you'll be sent to the subscription page (7-day free trial then $3.99/month). Administrator reviews selfies.</p>
   </div>
-<script>
-  var APP_VERSION = "11.24.26 V0.08";
-  var stored = localStorage.getItem("bidday_profile_version");
-  if (stored !== APP_VERSION) {
-    localStorage.setItem("bidday_profile_version", APP_VERSION);
-    if (stored !== null) {
-      var bust = "?v=" + Date.now();
-      if (location.search.indexOf("v=") === -1) {
-        location.replace(location.protocol + "//" + location.host + location.dirname + location.basename + bust);
+  <a class="back" href="index.html">&larr; Back to Bid Day Live</a>
+  <div class="version">11.29.26 V0.14</div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
+  <script>
+    var firebaseConfig = {
+      apiKey: "AIzaSyDVSN_ZqKIkzlTbFgOkCrze8F6zIHuFho4",
+      authDomain: "bid-day-chat.firebaseapp.com",
+      databaseURL: "https://bid-day-chat-default-rtdb.firebaseio.com",
+      projectId: "bid-day-chat",
+      storageBucket: "bid-day-chat.firebasestorage.app",
+      messagingSenderId: "484760625011",
+      appId: "1:484760625011:web:5423a150cc158e8692af06",
+      measurementId: "G-ZQZ2EJTKEX"
+    };
+    try { firebase.initializeApp(firebaseConfig); } catch(e) {}
+    var auth = firebase.auth();
+    var db = firebase.database();
+    var storage = firebase.storage();
+    var selfieDataUrl = null;
+    var ADMIN_EMAIL = "terryfamily716@gmail.com";
+
+    function handleSelfie(input) {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        showMsg("Selfie must be under 5MB", true);
+        return;
       }
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        selfieDataUrl = e.target.result;
+        var preview = document.getElementById("selfiePreview");
+        preview.src = selfieDataUrl;
+        preview.classList.add("show");
+        document.getElementById("selfiePrompt").textContent = "Tap to retake selfie";
+        showMsg("", false);
+      };
+      reader.readAsDataURL(file);
     }
-  }
-  var APPWRITE_ENDPOINT = "https://sfo.cloud.appwrite.io/v1";
-  var APPWRITE_PROJECT = "6b02c0310015eb4d8908";
-  var APPWRITE_KEY = "standard_234d1812d49c4878535bc373041922cdb1450926a1ae210af496978c2c3d36f30ada378c5e9b82f485774bb93bf36853d79fd9ac2586fc7606d929774ca985376fb99efad7f5da17474620493860f556a521de485d7f060e0d7ba7f83bc9d602323074cd3ae5e183c8dd7b3d9b13dc11bd581b570fa86d8e8d5b3e628c6c11b2";
-  var DATABASE_ID = "main";
-  var PROFILES_TABLE = "profiles";
 
-  function closeOverlay() {
-    document.getElementById("overlay").classList.remove("show");
-  }
+    function showMsg(text, isError) {
+      var m = document.getElementById("msg");
+      m.textContent = text;
+      m.className = "msg " + (isError ? "error" : "success");
+    }
 
-  async function submitProfile() {
-    var first = document.getElementById("firstName").value.trim();
-    var last = document.getElementById("lastName").value.trim();
-    var company = document.getElementById("company").value;
-    var role = document.getElementById("role").value;
-    var msg = document.getElementById("msg");
-    if (!first || !last) {
-      alert("First name and last name are required.");
-      return;
-    }
-    if (!company) {
-      alert("Please select your company.");
-      return;
-    }
-    if (!role) {
-      alert("Please select your role.");
-      return;
-    }
-    var btn = document.getElementById("submitBtn");
-    btn.disabled = true;
-    btn.textContent = "Creating...";
-    msg.className = "msg";
-    msg.textContent = "";
-    try {
-      var res = await fetch(APPWRITE_ENDPOINT + "/tablesdb/" + DATABASE_ID + "/tables/" + PROFILES_TABLE + "/rows", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Appwrite-Project": APPWRITE_PROJECT,
-          "X-Appwrite-Key": APPWRITE_KEY
-        },
-        body: JSON.stringify({
-          "first-name": first,
-          "last-name": last,
-          "company": company,
-          "role": role,
-          "badge-status": "pending",
-          "created-at": new Date().toISOString()
-        })
+    function submitProfile() {
+      var first = document.getElementById("firstName").value.trim();
+      var last = document.getElementById("lastName").value.trim();
+      if (!first || !last) {
+        showMsg("First and last name are required", true);
+        return;
+      }
+      if (!selfieDataUrl) {
+        showMsg("Selfie is required", true);
+        return;
+      }
+      var btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+      showMsg("Creating profile...", false);
+
+      auth.onAuthStateChanged(function(user) {
+        if (!user) {
+          // If not logged in, create a temporary or redirect to login first
+          showMsg("Please sign in or create an account first on the login page, then return here.", true);
+          btn.disabled = false;
+          btn.textContent = "Create Profile & Continue";
+          setTimeout(function() { location.href = "login.html"; }, 2500);
+          return;
+        }
+        saveProfile(user);
       });
-      if (!res.ok) {
-        var errBody = await res.text();
-        throw new Error("HTTP " + res.status + ": " + errBody);
-      }
-      document.getElementById("overlay").classList.add("show");
-      document.getElementById("firstName").value = "";
-      document.getElementById("lastName").value = "";
-      document.getElementById("company").value = "";
-      document.getElementById("role").value = "";
-    } catch (err) {
-      msg.className = "msg error";
-      msg.textContent = "Error creating profile: " + err.message;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Create Profile";
     }
-  }
-</script>
+
+    function saveProfile(user) {
+      var uid = user.uid;
+      var isAdmin = (user.email === ADMIN_EMAIL);
+      var storageRef = storage.ref("selfies/" + uid + "/selfie.jpg");
+      // Convert data URL to blob
+      fetch(selfieDataUrl)
+        .then(function(res) { return res.blob(); })
+        .then(function(blob) {
+          return storageRef.put(blob);
+        })
+        .then(function(snap) {
+          return snap.ref.getDownloadURL();
+        })
+        .then(function(url) {
+          var profile = {
+            firstName: document.getElementById("firstName").value.trim(),
+            lastName: document.getElementById("lastName").value.trim(),
+            email: user.email || "",
+            selfieUrl: url,
+            badgeStatus: isAdmin ? "approved" : "pending",
+            role: isAdmin ? "admin" : "driver",
+            createdAt: firebase.database.ServerValue.TIMESTAMP,
+            isAdmin: isAdmin
+          };
+          return db.ref("profiles/" + uid).set(profile);
+        })
+        .then(function() {
+          showMsg("Profile saved. Redirecting to subscription...", false);
+          setTimeout(function() {
+            // Send to Stripe live payment link
+            location.href = "https://buy.stripe.com/4gMaEQbcWblIall5Id63K08";
+          }, 1200);
+        })
+        .catch(function(err) {
+          showMsg("Error: " + (err.message || err), true);
+          document.getElementById("submitBtn").disabled = false;
+          document.getElementById("submitBtn").textContent = "Create Profile & Continue";
+        });
+    }
+  </script>
 </body>
 </html>
