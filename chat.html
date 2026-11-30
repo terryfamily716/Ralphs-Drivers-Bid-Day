@@ -9,8 +9,9 @@
   <title>Bid Day Chat - Ralph's Drivers</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
-    .sticky-top { position: sticky; top: 0; z-index: 9998; }
+    html, body { height: 100%; }
+    body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; display: flex; flex-direction: column; overflow: hidden; }
+    .sticky-top { flex-shrink: 0; }
     .header { background: #0d0d0d; border-bottom: 3px solid #ef4444; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
     .header h1 { font-size: clamp(18px, 4vw, 24px); font-weight: 800; color: #fff; }
     .header a { color: #60a5fa; text-decoration: none; font-size: 16px; font-weight: 600; }
@@ -18,7 +19,7 @@
     .online-strip .label { color: #888; margin-right: 6px; font-weight: 600; }
     .online-name { display: inline-block; background: #0d1a2e; border: 1px solid #3b82f6; color: #60a5fa; border-radius: 6px; padding: 2px 8px; margin: 2px 4px 2px 0; font-size: 14px; font-weight: 700; cursor: pointer; }
     .online-name:active { background: #1e3a5f; }
-    .join-screen { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px; text-align: center; }
+    .join-screen { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px; text-align: center; overflow-y: auto; }
     .join-screen h2 { font-size: clamp(22px, 5vw, 32px); margin-bottom: 8px; }
     .join-screen p { color: #888; font-size: 15px; margin-bottom: 24px; }
     .join-screen button { width: 100%; max-width: 320px; padding: 14px; background: #22c55e; border: none; border-radius: 10px; color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; }
@@ -26,11 +27,11 @@
     .join-screen button:disabled { opacity: 0.5; }
     .disclaimers { width: 100%; max-width: 320px; margin-top: 20px; text-align: left; background: #0d0d0d; border: 1px solid #333; border-radius: 10px; padding: 14px; font-size: 13px; color: #aaa; line-height: 1.6; }
     .disclaimers strong { color: #fff; display: block; margin-bottom: 6px; font-size: 14px; }
-    .chat-screen { flex: 1; display: none; flex-direction: column; padding-bottom: 70px; }
+    .chat-screen { flex: 1; display: none; flex-direction: column; min-height: 0; }
     .chat-screen.active { display: flex; }
-    .dm-banner { background: #1e3a5f; border-bottom: 2px solid #3b82f6; padding: 8px 16px; font-size: 15px; font-weight: 700; color: #93c5fd; display: none; }
+    .dm-banner { flex-shrink: 0; background: #1e3a5f; border-bottom: 2px solid #3b82f6; padding: 8px 16px; font-size: 15px; font-weight: 700; color: #93c5fd; }
     .dm-banner .close-dm { color: #ef4444; cursor: pointer; margin-left: 10px; font-weight: 800; }
-    .messages { flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+    .messages { flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; -webkit-overflow-scrolling: touch; }
     .msg { max-width: 85%; padding: 12px 16px; border-radius: 12px; font-size: 18px; line-height: 1.45; word-wrap: break-word; }
     .msg.them { background: #0d0d0d; align-self: flex-start; border: 1px solid #333; }
     .msg.me { background: #1e3a5f; align-self: flex-end; border: 1px solid #3b82f6; }
@@ -38,12 +39,12 @@
     .msg.me .who { color: #93c5fd; }
     .msg .time { font-size: 12px; color: #666; margin-top: 4px; text-align: right; }
     .system-msg { text-align: center; color: #888; font-size: 14px; padding: 4px 0; font-style: italic; }
-    .input-bar { position: sticky; bottom: 0; z-index: 9998; background: #0d0d0d; border-top: 2px solid #333; padding: 10px 16px; display: flex; gap: 10px; align-items: center; }
+    .input-bar { flex-shrink: 0; background: #0d0d0d; border-top: 2px solid #333; padding: 10px 16px; display: flex; gap: 10px; align-items: center; }
     .input-bar input { flex: 1; padding: 12px 14px; background: #1a1a1a; border: 2px solid #333; border-radius: 10px; color: #fff; font-size: 17px; }
     .input-bar input:focus { outline: none; border-color: #ef4444; }
     .input-bar button { padding: 12px 20px; background: #ef4444; border: none; border-radius: 10px; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
     .input-bar button:active { background: #dc2626; }
-    .version { color: #FFD700; font-size: 11px; text-align: center; padding: 4px; }
+    .version { flex-shrink: 0; color: #FFD700; font-size: 11px; text-align: center; padding: 4px; }
     .unread-badge { display: inline-block; background: #ef4444; color: #fff; font-size: 12px; font-weight: 800; border-radius: 50%; min-width: 20px; height: 20px; line-height: 20px; text-align: center; margin-left: 6px; vertical-align: middle; }
   </style>
 </head>
@@ -76,7 +77,7 @@
     <input type="text" id="msg-input" placeholder="Type a message..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
     <button id="send-btn">Send</button>
   </div>
-  <div class="version">11.30.26 V0.06</div>
+  <div class="version">11.30.26 V0.07</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -394,14 +395,14 @@
       messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
 
-    var APP_VERSION = "11.30.26 V0.06";
+    var APP_VERSION = "11.30.26 V0.07";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
       if (stored !== null) {
         var bust = "?v=" + Date.now();
         if (location.search.indexOf("v=") === -1) {
-          location.replace(location.pathway + bust);
+          location.replace(location.pathname + bust);
         }
       }
     }
