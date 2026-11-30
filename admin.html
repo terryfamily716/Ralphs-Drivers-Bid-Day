@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>Bid Day Live - Admin</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; padding: 16px; }
+    h1 { color: #facc15; margin-bottom: 8px; font-size: 24px; }
+    .sub { color: #aaa; margin-bottom: 20px; }
+    .profile-card { background: #0d0d0d; border: 2px solid #333; border-radius: 12px; padding: 16px; margin-bottom: 16px; display: flex; gap: 16px; align-items: center; }
+    .profile-card.pending { border-color: #facc15; }
+    .profile-card.approved { border-color: #4ade80; }
+    .selfie { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 2px solid #555; }
+    .info { flex: 1; }
+    .name { font-size: 18px; font-weight: 700; }
+    .meta { font-size: 13px; color: #888; margin-top: 4px; }
+    .status { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; margin-top: 6px; }
+    .status.pending { background: #facc15; color: #000; }
+    .status.approved { background: #4ade80; color: #000; }
+    .actions button { padding: 8px 16px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; margin-left: 8px; }
+    .approve { background: #4ade80; color: #000; }
+    .reject { background: #ef4444; color: #fff; }
+    .back { display: inline-block; margin-bottom: 16px; color: #60a5fa; text-decoration: none; }
+    .version { color: #FFD700; font-size: 12px; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <a class="back" href="index.html">&larr; Back to Bid Day Live</a>
+  <h1>Admin - Driver Profiles</h1>
+  <p class="sub">Review selfies and approve drivers</p>
+  <div id="list">Loading profiles...</div>
+  <div class="version">11.29.26 V0.14</div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script>
+    var firebaseConfig = {
+      apiKey: "AIzaSyDVSN_ZqKIkzlTbFgOkCrze8F6zIHuFho4",
+      authDomain: "bid-day-chat.firebaseapp.com",
+      databaseURL: "https://bid-day-chat-default-rtdb.firebaseio.com",
+      projectId: "bid-day-chat",
+      storageBucket: "bid-day-chat.firebasestorage.app",
+      messagingSenderId: "484760625011",
+      appId: "1:484760625011:web:5423a150cc158e8692af06"
+    };
+    try { firebase.initializeApp(firebaseConfig); } catch(e) {}
+    var auth = firebase.auth();
+    var db = firebase.database();
+    var ADMIN_EMAIL = "terryfamily716@gmail.com";
+
+    auth.onAuthStateChanged(function(user) {
+      if (!user || user.email !== ADMIN_EMAIL) {
+        document.getElementById("list").innerHTML = "<p>Admin access only. Please sign in as terryfamily716@gmail.com.</p>";
+        return;
+      }
+      loadProfiles();
+    });
+
+    function loadProfiles() {
+      db.ref("profiles").on("value", function(snap) {
+        var list = document.getElementById("list");
+        list.innerHTML = "";
+        if (!snap.exists()) {
+          list.innerHTML = "<p>No profiles yet.</p>";
+          return;
+        }
+        snap.forEach(function(child) {
+          var p = child.val();
+          var uid = child.key;
+          var card = document.createElement("div");
+          card.className = "profile-card " + (p.badgeStatus || "pending");
+          card.innerHTML = "<img class='selfie' src='" + (p.selfieUrl || "") + "' alt='selfie'>" +
+            "<div class='info'>" +
+            "<div class='name'>" + (p.firstName || "") + " " + (p.lastName || "") + "</div>" +
+            "<div class='meta'>" + (p.email || "") + "</div>" +
+            "<span class='status " + (p.badgeStatus || "pending") + "'>" + (p.badgeStatus || "pending") + "</span>" +
+            "</div>" +
+            "<div class='actions'>" +
+            (p.badgeStatus !== "approved" ? "<button class='approve' onclick='approve(\"" + uid + "\")'>Approve</button>" : "") +
+            "<button class='reject' onclick='reject(\"" + uid + "\")'>Reject</button>" +
+            "</div>";
+          list.appendChild(card);
+        });
+      });
+    }
+
+    function approve(uid) {
+      db.ref("profiles/" + uid).update({ badgeStatus: "approved", role: "driver" })
+        .then(function() { alert("Approved"); })
+        .catch(function(e) { alert("Error: " + e.message); });
+    }
+
+    function reject(uid) {
+      if (confirm("Reject and delete this profile?")) {
+        db.ref("profiles/" + uid).remove()
+          .then(function() { alert("Removed"); })
+          .catch(function(e) { alert("Error: " + e.message); });
+      }
+    }
+  </script>
+</body>
+</html>
