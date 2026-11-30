@@ -12,6 +12,13 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
     .hero { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; margin: 16px; border-radius: 12px; }
+    .countdown-banner { width: 100%; max-width: 640px; margin-bottom: 24px; padding: 16px 12px; background: #0d0d0d; border: 3px solid #ef4444; border-radius: 10px; }
+    .countdown-label { font-size: clamp(20px, 5.5vw, 32px); font-weight: 700; color: #fff; margin-bottom: 12px; letter-spacing: 1px; }
+    .countdown-grid { display: flex; justify-content: center; gap: clamp(8px, 3vw, 20px); }
+    .countdown-unit { display: flex; flex-direction: column; align-items: center; min-width: clamp(52px, 14vw, 80px); }
+    .countdown-num { font-size: clamp(28px, 9vw, 52px); font-weight: 800; color: #FFD700; line-height: 1; }
+    .countdown-unit-label { font-size: clamp(10px, 2.5vw, 13px); color: #fff; font-weight: 600; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; }
+    .countdown-done { font-size: clamp(20px, 6vw, 32px); font-weight: 800; color: #4ade80; }
     .profile-btn { width: 100%; max-width: 640px; margin-bottom: 20px; padding: 16px 24px; background: #0d0d0d; border: 3px solid #60a5fa; border-radius: 10px; color: #60a5fa; font-size: clamp(18px, 4.5vw, 22px); font-weight: 700; text-decoration: none; display: block; letter-spacing: 0.5px; }
     .profile-btn:active { background: #1a1a1a; }
     .profile-note { font-size: 13px; color: #888; margin: -12px 0 20px; max-width: 640px; }
@@ -26,13 +33,6 @@
     .sub-monthly { background: #0d0d0d; border: 3px solid #facc15; color: #facc15; }
     .sub-option:active { opacity: 0.8; }
     .sub-close { display: block; margin-top: 16px; color: #888; font-size: 16px; cursor: pointer; text-decoration: underline; }
-    .countdown-banner { width: 100%; max-width: 640px; margin-bottom: 24px; padding: 16px 12px; background: #0d0d0d; border: 3px solid #ef4444; border-radius: 10px; }
-    .countdown-label { font-size: clamp(20px, 5.5vw, 32px); font-weight: 700; color: #fff; margin-bottom: 12px; letter-spacing: 1px; }
-    .countdown-grid { display: flex; justify-content: center; gap: clamp(8px, 3vw, 20px); }
-    .countdown-unit { display: flex; flex-direction: column; align-items: center; min-width: clamp(52px, 14vw, 80px); }
-    .countdown-num { font-size: clamp(28px, 9vw, 52px); font-weight: 800; color: #FFD700; line-height: 1; }
-    .countdown-unit-label { font-size: clamp(10px, 2.5vw, 13px); color: #fff; font-weight: 600; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; }
-    .countdown-done { font-size: clamp(20px, 6vw, 32px); font-weight: 800; color: #4ade80; }
     .card-block { width: 100%; max-width: 640px; margin-bottom: 24px; }
     .page-tabs { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .page-tabs a { flex: 1; text-align: center; color: #fff; text-decoration: none; font-size: clamp(18px, 5vw, 24px); font-weight: 700; padding: 16px; border-radius: 10px; background: #0d0d0d; }
@@ -53,6 +53,7 @@
     .menu-list a.chat { color: #2dd4bf; }
     .menu-list a.stores { color: #a78bfa; }
     .menu-list a.admin { color: #ef4444; }
+    .menu-list a.analytics { color: #c084fc; }
     .menu-list a:active { background: #1a1a1a; }
     .site-desc { width: 100%; font-size: clamp(18px, 5vw, 26px); color: #ddd; font-weight: 600; line-height: 1.6; padding: 20px; background: #0d0d0d; border: 3px solid #ef4444; border-radius: 10px; }
     .version { color: #FFD700; font-size: clamp(12px, 3vw, 16px); font-weight: 600; margin-bottom: 16px; }
@@ -66,6 +67,15 @@
 </head>
 <body>
   <div class="hero">
+    <div class="countdown-banner" id="countdown-banner">
+      <div class="countdown-label">Countdown to Bid Day</div>
+      <div class="countdown-grid" id="countdown-grid">
+        <div class="countdown-unit"><div class="countdown-num" id="cd-days">--</div><div class="countdown-unit-label">Days</div></div>
+        <div class="countdown-unit"><div class="countdown-num" id="cd-hours">--</div><div class="countdown-unit-label">Hours</div></div>
+        <div class="countdown-unit"><div class="countdown-num" id="cd-mins">--</div><div class="countdown-unit-label">Mins</div></div>
+        <div class="countdown-unit"><div class="countdown-num" id="cd-secs">--</div><div class="countdown-unit-label">Secs</div></div>
+      </div>
+    </div>
     <a class="profile-btn" href="profile.html">Create Driver Profile (Selfie + Badge)</a>
     <p class="profile-note">Take a selfie, enter your name, then get badge approval from admin.</p>
     <div class="sub-tab" onclick="document.getElementById('sub-screen').classList.toggle('open')">Subscriptions</div>
@@ -75,15 +85,6 @@
       <a class="sub-option sub-trial" href="https://buy.stripe.com/4gMaEQbcWblIall5Id63K08" target="_blank">Start 7-Day Free Trial</a>
       <a class="sub-option sub-monthly" href="https://buy.stripe.com/4gMaEQbcWblIall5Id63K08" target="_blank">$3.99 / Month</a>
       <span class="sub-close" onclick="document.getElementById('sub-screen').classList.remove('open')">Close</span>
-    </div>
-    <div class="countdown-banner" id="countdown-banner">
-      <div class="countdown-label">Countdown to Bid Day</div>
-      <div class="countdown-grid" id="countdown-grid">
-        <div class="countdown-unit"><div class="countdown-num" id="cd-days">--</div><div class="countdown-unit-label">Days</div></div>
-        <div class="countdown-unit"><div class="countdown-num" id="cd-hours">--</div><div class="countdown-unit-label">Hours</div></div>
-        <div class="countdown-unit"><div class="countdown-num" id="cd-mins">--</div><div class="countdown-unit-label">Mins</div></div>
-        <div class="countdown-unit"><div class="countdown-num" id="cd-secs">--</div><div class="countdown-unit-label">Secs</div></div>
-      </div>
     </div>
     <div class="card-block">
       <div class="page-tabs">
@@ -102,13 +103,14 @@
           <a class="chat" href="chat.html">Chat</a>
           <a class="stores" href="https://ralphsdrivers.weebly.com/1-99.html" target="_blank">Store Locations</a>
           <a class="admin" href="admin.html">Admin</a>
+          <a class="analytics" href="analytics.html">Analytics</a>
         </div>
       </div>
     </div>
     <div class="card-block">
       <p class="site-desc">Bid Day Live is a free resource built for Ralph's Grocery delivery drivers in the Riverside area. It gives drivers real-time access to bid information, schedules, driver memos, DVIR inspection tools, and a chat room to stay connected with the team.</p>
     </div>
-    <div class="version">11.30.26 V0.03</div>
+    <div class="version">11.30.26 V0.04</div>
   </div>
   <div class="ad-slot" id="ad-slot-bottom">
     <!-- AdSense ad unit will go here once approved -->
@@ -117,7 +119,7 @@
   <div class="badge-area"></div>
   <script src="user-bar.js"></script>
   <script>
-    var APP_VERSION = "11.30.26 V0.03";
+    var APP_VERSION = "11.30.26 V0.04";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
