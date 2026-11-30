@@ -9,15 +9,15 @@
     appId: "1:484760625011:web:5423a150cc158e8692af06"
   };
 
-  var BAR_CSS = "#bidday-user-bar{position:sticky;top:0;z-index:9999;background:#0a0a0a;border-bottom:2px solid #333;padding:8px 14px;display:none;align-items:center;gap:10px;font-family:-apple-system,Helvetica,Arial,sans-serif;flex-wrap:wrap}"
-    + "#bidday-user-bar .ub-name{font-size:15px;font-weight:800;color:#fff}"
-    + "#bidday-user-bar .ub-dot{width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;animation:ubpulse 1.6s infinite}"
+  var BAR_CSS = "#bidday-user-bar{position:sticky;top:0;z-index:9999;background:#0a0a0a;border-bottom:2px solid #333;padding:12px 16px;display:none;align-items:center;gap:12px;font-family:-apple-system,Helvetica,Arial,sans-serif;flex-wrap:wrap}"
+    + "#bidday-user-bar .ub-name{font-size:20px;font-weight:800;color:#fff}"
+    + "#bidday-user-bar .ub-dot{width:14px;height:14px;border-radius:50%;background:#4ade80;box-shadow:0 0 10px #4ade80;animation:ubpulse 1.6s infinite}"
     + "@keyframes ubpulse{0%,100%{opacity:1}50%{opacity:.35}}"
-    + "#bidday-user-bar .ub-badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;letter-spacing:.5px}"
+    + "#bidday-user-bar .ub-badge{font-size:14px;font-weight:700;padding:4px 10px;border-radius:6px;letter-spacing:.5px}"
     + "#bidday-user-bar .ub-member{background:#1a1a0a;border:1px solid #facc15;color:#facc15}"
     + "#bidday-user-bar .ub-role{background:#0d1a2e;border:1px solid #60a5fa;color:#60a5fa;text-transform:uppercase}"
-    + "#bidday-user-bar .ub-id{font-size:12px;font-weight:700;color:#FFD700;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px}"
-    + "#bidday-user-bar .ub-offline{color:#888;font-size:12px;font-weight:600}";
+    + "#bidday-user-bar .ub-id{font-size:15px;font-weight:700;color:#FFD700;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px}"
+    + "#bidday-user-bar .ub-offline{color:#888;font-size:14px;font-weight:600}";
 
   function injectCSS() {
     if (document.getElementById("bidday-user-bar-css")) return;
