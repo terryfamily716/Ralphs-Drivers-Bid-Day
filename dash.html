@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>Bid Day Live - Global DVIR Dashboard</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
+.header { background: #0d0d0d; border-bottom: 3px solid #ef4444; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.header h1 { font-size: clamp(16px, 4vw, 22px); font-weight: 800; }
+.header a { color: #60a5fa; text-decoration: none; font-size: 15px; font-weight: 600; }
+.stats { display: flex; gap: 10px; padding: 12px 16px; flex-shrink: 0; }
+.stat { flex: 1; background: #0d0d0d; border: 2px solid #333; border-radius: 10px; padding: 10px; text-align: center; }
+.stat .num { font-size: 24px; font-weight: 800; }
+.stat .label { font-size: 10px; color: #888; text-transform: uppercase; margin-top: 2px; }
+.stat.total .num { color: #60a5fa; }
+.stat.oos .num { color: #ef4444; }
+.stat.pass .num { color: #4ade80; }
+.filters { display: flex; gap: 8px; padding: 0 16px 12px; flex-shrink: 0; }
+.filter { flex: 1; padding: 10px; border-radius: 8px; border: 2px solid #333; background: #0d0d0d; color: #888; font-size: 13px; font-weight: 700; cursor: pointer; text-align: center; }
+.filter.active { border-color: #ef4444; color: #fff; background: #1a1a1a; }
+.list { flex: 1; overflow-y: auto; padding: 0 16px 16px; }
+.card { background: #0d0d0d; border: 2px solid #333; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+.card.oos { border-color: #ef4444; }
+.card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.card-top .driver { font-size: 16px; font-weight: 800; }
+.badge { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 12px; }
+.badge.pre { background: #14532d; color: #4ade80; }
+.badge.post { background: #1e3a5f; color: #60a5fa; }
+.badge.pass { background: #14532d; color: #4ade80; }
+.badge.oos { background: #7f1d1d; color: #fca5a5; }
+.meta { font-size: 12px; color: #888; margin-bottom: 8px; }
+.meta span { color: #ccc; }
+.route { display: flex; flex-wrap: wrap; gap: 6px; }
+.route-tag { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: #1a1a1a; border: 1px solid #444; color: #9ca3af; }
+.route-tag.shop { border-color: #f97316; color: #f97316; }
+.route-tag.sup { border-color: #3b82f6; color: #3b82f6; }
+.route-tag.ss { border-color: #a78bfa; color: #a78bfa; }
+.route-tag.admin { border-color: #ef4444; color: #ef4444; }
+.empty { text-align: center; color: #666; padding: 40px 16px; font-size: 14px; }
+.version { color: #FFD700; font-size: 11px; text-align: center; padding: 8px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>Global DVIR Dashboard</h1>
+  <a href="index.html">&larr; Home</a>
+</div>
+<div class="stats">
+  <div class="stat total"><div class="num" id="totalCount">0</div><div class="label">Total</div></div>
+  <div class="stat oos"><div class="num" id="oosCount">0</div><div class="label">Out of Service</div></div>
+  <div class="stat pass"><div class="num" id="passCount">0</div><div class="label">Passed</div></div>
+</div>
+<div class="filters">
+  <button class="filter active" onclick="setFilter('all')">All</button>
+  <button class="filter" onclick="setFilter('oos')">Out of Service</button>
+  <button class="filter" onclick="setFilter('pass')">Passed</button>
+</div>
+<div class="list" id="list"><div class="empty">Loading DVIRs...</div></div>
+<div class="version">11.30.26 V0.11</div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="auth-gate.js"></script>
+<script>
+var firebaseConfig = {
+  apiKey: "AIzaSyDVSN_ZqKIkzlTbFgOkCrze8F6zIHuFho4",
+  authDomain: "bid-day-chat.firebaseapp.com",
+  databaseURL: "https://bid-day-chat-default-rtdb.firebaseio.com",
+  projectId: "bid-day-chat",
+  storageBucket: "bid-day-chat.firebasestorage.app",
+  messagingSenderId: "484760625011",
+  appId: "1:484760625011:web:5423a150cc158e8692af06"
+);
+try { firebase.initializeApp(firebaseConfig); } catch(e) {}
+var db = firebase.database();
+var allDvirs = [];
+var currentFilter = "all";
+
+db.ref("bid-day-dvirs").on("value", function(snap) {
+  allDvirs = [];
+  if (snap.exists()) {
+    snap.forEach(function(child) {
+      var d = child.val();
+      d.id = child.key;
+      allDvirs.push(d);
+    });
+  }
+  allDvirs.sort(function(a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+  render();
+});
+
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll(".filter").forEach(function(el) { el.classList.remove("active"); });
+  event.target.classList.add("active");
+  render();
+}
+
+function render() {
+  var list = document.getElementById("list");
+  var filtered = allDvirs.filter(function(d) {
+    if (currentFilter === "oos") return d.status === "oos";
+    if (currentFilter === "pass") return d.status === "pass";
+    return true;
+  });
+  var total = allDvirs.length;
+  var oos = allDvirs.filter(function(d) { return d.status === "oos"; }).length;
+  var pass = total - oos;
+  document.getElementById("totalCount").textContent = total;
+  document.getElementById("oosCount").textContent = oos;
+  document.getElementById("passCount").textContent = pass;
+  if (filtered.length === 0) {
+    list.innerHTML = "<div class='empty'>No DVIRs match this filter.</div>";
+    return;
+  }
+  list.innerHTML = "";
+  filtered.forEach(function(d) {
+    var card = document.createElement("div");
+    card.className = "card" + (d.status === "oos" ? " oos" : "");
+    var dateStr = d.createdAt ? new Date(d.createdAt).toLocaleString() : "unknown";
+    var routeTags = "<span class='route-tag sup'>Supervisor</span><span class='route-tag ss'>Shop Steward</span><span class='route-tag admin'>Admin</span>";
+    if (d.status === "oos") {
+      routeTags = "<span class='route-tag shop'>Shop</span>" + routeTags;
+    }
+    card.innerHTML = "<div class='card-top'><span class='driver'>" + (d.driverName || "Unknown") + "</span><span class='badge " + (d.inspectionType || "pre") + "'>" + (d.inspectionType === "post" ? "POST" : "PRE") + "</span></div>" +
+      "<div class='meta'>Tractor <span>" + (d.tractorNumber || "-") + "</span> &bull; Trailer <span>" + (d.trailerNumber || "bobtail") + "</span> &bull; Odo <span>" + (d.odometer || "-") + "</span></div>" +
+      "<div class='meta'>" + dateStr + " &bull; " + (d.company || "") + "</div>" +
+      "<div class='card-top'><span class='badge " + (d.status || "pass") + "'>" + (d.status === "oos" ? "OUT OF SERVICE" : "NO DEFECTS") + "</span></div>" +
+      "<div class='route'>" + routeTags + "</div>";
+    list.appendChild(card);
+  });
+}
+</script>
+</body>
+</html>
