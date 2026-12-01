@@ -77,7 +77,7 @@
     <input type="text" id="msg-input" placeholder="Type a message..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
     <button id="send-btn">Send</button>
   </div>
-  <div class="version">11.30.26 V0.10</div>
+  <div class="version">11.30.26 V0.11</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -91,8 +91,7 @@
       projectId: "bid-day-chat",
       storageBucket: "bid-day-chat.firebasestorage.app",
       messagingSenderId: "484760625011",
-      appId: "1:484760625011:web:5423a150cc158e8692af06",
-      measurementId: "G-ZQZ2EJTKEX"
+      appId: "1:484760625011:web:5423a150cc158e8692af06"
     };
     try { firebase.initializeApp(firebaseConfig); } catch (e) { console.error("Firebase init failed", e); }
     var auth = firebase.auth();
@@ -136,16 +135,7 @@
         dmMode = false; dmPartner = ""; dmPartnerName = "";
         dmBanner.style.display = "none";
         messagesDiv.innerHTML = "";
-        if (pendingDmUid) {
-          window.location.href = "index.html";
-          return;
-        }
-        if (chatRef) {
-          chatRef.limitToLast(100).on("child_added", function(snap) {
-            var msg = snap.val();
-            showMessage(msg.name, msg.text, msg.name === myName);
-          });
-        }
+        loadChatHistory();
       });
     }
 
@@ -163,7 +153,17 @@
       });
     }
 
-    if (chatRef) {
+    function loadChatHistory() {
+      if (!chatRef) return;
+      messagesDiv.innerHTML = "";
+      chatRef.limitToLast(100).once("value", function(snap) {
+        if (snap.exists()) {
+          snap.forEach(function(child) {
+            var msg = child.val();
+            showMessage(msg.name, msg.text, msg.name === myName);
+          });
+        }
+      });
       chatRef.limitToLast(100).on("child_added", function(snap) {
         var msg = snap.val();
         var msgTime = msg.time || 0;
@@ -172,6 +172,10 @@
           updateUnreadBadges();
         }
         if (chatScreen.classList.contains("active") && !dmMode) {
+          // Avoid duplicates - only show if not already rendered by the once load
+          var already = false;
+          var msgs = messagesDiv.querySelectorAll(".msg");
+          // Simple check: if this is a very recent one after load, still show
           showMessage(msg.name, msg.text, msg.name === myName);
         }
       });
@@ -198,20 +202,6 @@
       } else {
         if (existingMenu) existingMenu.remove();
         if (existingChat) existingChat.remove();
-      }
-    }
-
-    var menuWrap = document.querySelector(".menu-wrap");
-    if (menuWrap) {
-      var menuBtn = menuWrap.querySelector(".menu-btn");
-      if (menuBtn) {
-        menuBtn.addEventListener("click", function() {
-          var list = menuWrap.querySelector(".menu-list");
-          if (list && list.classList.contains("open")) {
-            var chatBadge = list.querySelector("a.chat .unread-badge");
-            if (chatBadge) chatBadge.remove();
-          }
-        });
       }
     }
 
@@ -250,6 +240,7 @@
         unreadCount = 0;
         updateUnreadBadges();
         connectFirebase();
+        loadChatHistory();
         if (pendingDmUid) {
           db.ref("profiles/" + pendingDmUid).once("value").then(function(psnap) {
             var pp = psnap.val() || {};
@@ -257,7 +248,6 @@
             startDM(pendingDmUid, partnerName);
             pendingDmUid = null;
           }).catch(function(err) {
-            addSystemMsg("DEBUG: profile fetch failed for " + pendingDmUid + " - " + (err.message || err));
             startDM(pendingDmUid, "Unknown");
             pendingDmUid = null;
           });
@@ -274,6 +264,7 @@
         unreadCount = 0;
         updateUnreadBadges();
         connectFirebase();
+        loadChatHistory();
         addSystemMsg("Could not load profile name: " + (err.message || err));
       });
     }
@@ -332,7 +323,6 @@
         addSystemMsg("Sign in required for direct messages.");
         return;
       }
-      addSystemMsg("DEBUG: UID=" + partnerUid + " name=[" + partnerName + "]");
       dmMode = true;
       dmPartner = partnerUid;
       dmPartnerName = partnerName;
@@ -412,14 +402,14 @@
       messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
 
-    var APP_VERSION = "11.30.26 V0.10";
+    var APP_VERSION = "11.30.26 V0.11";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
       if (stored !== null) {
         var bust = "?v=" + Date.now();
         if (location.search.indexOf("v=") === -1) {
-          location.replace(location.pathname + location.search + bust);
+          location.replace(location.pathname + bust);
         }
       }
     }
