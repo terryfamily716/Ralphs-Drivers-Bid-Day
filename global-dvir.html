@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Global DVIR Board - Bid Day Live</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; }
+    .header { background: #0d0d0d; border-bottom: 3px solid #ef4444; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+    .header h1 { font-size: clamp(18px, 4vw, 24px); font-weight: 800; }
+    .header a { color: #60a5fa; text-decoration: none; font-size: 16px; font-weight: 600; }
+    .stats { display: flex; gap: 12px; padding: 12px 16px; background: #0d0d0d; border-bottom: 1px solid #333; flex-wrap: wrap; }
+    .stat { flex: 1; min-width: 100px; background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 12px; text-align: center; }
+    .stat .num { font-size: 28px; font-weight: 800; color: #FFD700; }
+    .stat .label { font-size: 12px; color: #888; margin-top: 4px; }
+    .filters { display: flex; gap: 8px; padding: 12px 16px; background: #0d0d0d; border-bottom: 1px solid #333; flex-wrap: wrap; }
+    .filter-btn { padding: 8px 16px; background: #262626; border: 1px solid #444; border-radius: 6px; color: #fff; font-weight: 600; cursor: pointer; }
+    .filter-btn.active { background: #3b82f6; border-color: #3b82f6; }
+    .search { padding: 8px 12px; background: #262626; border: 1px solid #444; border-radius: 6px; color: #fff; flex: 1; min-width: 150px; }
+    .feed { padding: 16px; }
+    .card { background: #0d0d0d; border: 1px solid #333; border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+    .card.oos { border-color: #ef4444; background: #1a0d0d; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .driver { font-weight: 700; font-size: 16px; }
+    .status-badge { padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+    .status-badge.clean { background: #166534; color: #4ade80; }
+    .status-badge.oos { background: #7f1d1d; color: #ef4444; }
+    .meta { font-size: 14px; color: #aaa; margin-bottom: 6px; }
+    .unit { color: #60a5fa; cursor: pointer; font-weight: 700; text-decoration: underline; }
+    .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .btn { padding: 8px 14px; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .btn.shop { background: #ef4444; color: #fff; }
+    .btn.admin { background: #3b82f6; color: #fff; }
+    .btn.sup { background: #8b5cf6; color: #fff; }
+    .btn.steward { background: #f59e0b; color: #000; }
+    .version { color: #FFD700; font-size: 12px; text-align: center; padding: 16px; }
+    .empty { text-align: center; color: #888; padding: 40px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Global DVIR Board</h1>
+    <a href="index.html">&larr; Back</a>
+  </div>
+  <div class="stats" id="stats">
+    <div class="stat"><div class="num" id="total">0</div><div class="label">Total DVIRs</div></div>
+    <div class="stat"><div class="num" id="clean">0</div><div class="label">Clean</div></div>
+    <div class="stat"><div class="num" id="oos">0</div><div class="label">Out of Service</div></div>
+  </div>
+  <div class="filters">
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="pre">Pre-Trip</button>
+    <button class="filter-btn" data-filter="post">Post-Trip</button>
+    <button class="filter-btn" data-filter="oos">Out of Service</button>
+    <input class="search" id="search" type="text" placeholder="Search tractor or trailer...">
+  </div>
+  <div class="feed" id="feed"></div>
+  <div class="version">11.30.26 V0.11</div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script>
+    var firebaseConfig = {
+      apiKey: "AIzaSyDVSN_ZqKIkzlTbFgOkCrze8F6zIHuFho4",
+      authDomain: "bid-day-chat.firebaseapp.com",
+      databaseURL: "https://bid-day-chat-default-rtdb.firebaseio.com",
+      projectId: "bid-day-chat",
+      storageBucket: "bid-day-chat.firebasestorage.app",
+      messagingSenderId: "484760625011",
+      appId: "1:484760625011:web:5423a150cc158e8692af06"
+    };
+    try { firebase.initializeApp(firebaseConfig); } catch (e) {}
+    var db = firebase.database();
+    var dvirsRef = db.ref("bid-day-dvirs");
+
+    var currentFilter = "all";
+    var searchTerm = "";
+    var allDvirs = [];
+
+    document.querySelectorAll(".filter-btn").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        document.querySelectorAll(".filter-btn").forEach(function(b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        currentFilter = btn.getAttribute("data-filter");
+        render();
+      });
+    });
+    document.getElementById("search").addEventListener("input", function(e) {
+      searchTerm = e.target.value.toLowerCase();
+      render();
+    });
+
+    dvirsRef.orderByChild("timestamp").on("value", function(snap) {
+      allDvirs = [];
+      if (snap.exists()) {
+        snap.forEach(function(child) {
+          var d = child.val();
+          d.id = child.key;
+          allDvirs.push(d);
+        });
+      }
+      allDvirs.reverse();
+      updateStats();
+      render();
+    });
+
+    function updateStats() {
+      var total = allDvirs.length;
+      var clean = allDvirs.filter(function(d) { return !d.outOfService; }).length;
+      var oos = total - clean;
+      document.getElementById("total").textContent = total;
+      document.getElementById("clean").textContent = clean;
+      document.getElementById("oos").textContent = oos;
+    }
+
+    function render() {
+      var feed = document.getElementById("feed");
+      var filtered = allDvirs.filter(function(d) {
+        if (currentFilter === "pre" && d.inspectionType !== "pre") return false;
+        if (currentFilter === "post" && d.inspectionType !== "post") return false;
+        if (currentFilter === "oos" && !d.outOfService) return false;
+        if (searchTerm) {
+          var hay = ((d.tractor || "") + " " + (d.trailer || "")).toLowerCase();
+          if (hay.indexOf(searchTerm) === -1) return false;
+        }
+        return true;
+      });
+      if (!filtered.length) {
+        feed.innerHTML = "<div class='empty'>No DVIRs match the current filter.</div>";
+        return;
+      }
+      var html = "";
+      filtered.forEach(function(d) {
+        var dateStr = d.timestamp ? new Date(d.timestamp).toLocaleString() : "Unknown";
+        var type = d.inspectionType === "pre" ? "Pre-Trip" : "Post-Trip";
+        var badgeClass = d.outOfService ? "oos" : "clean";
+        var badgeText = d.outOfService ? "OUT OF SERVICE" : "CLEAN";
+        var cardClass = d.outOfService ? "card oos" : "card";
+        html += "<div class='" + cardClass + "'>";
+        html += "<div class='card-header'><div class='driver'>" + (d.driverName || "Unknown") + "</div><span class='status-badge " + badgeClass + "'>" + badgeText + "</span></div>";
+        html += "<div class='meta'>" + type + " &bull; " + dateStr + "</div>";
+        html += "<div class='meta'>Tractor: <span class='unit' onclick='showHistory(\"tractor\",\"" + (d.tractor || "") + "\")'>" + (d.tractor || "N/A") + "</span> &bull; Trailer: <span class='unit' onclick='showHistory(\"trailer\",\"" + (d.trailer || "") + "\")'>" + (d.trailer || "N/A") + "</span> &bull; Odo: " + (d.odometer || "N/A") + "</div>";
+        if (d.outOfService) {
+          html += "<div class='actions'><button class='btn shop' onclick='flagShop(\"" + d.id + "\")'>Send to Shop</button></div>";
+        } else {
+          html += "<div class='actions'>";
+          html += "<button class='btn admin' onclick='signOff(\"" + d.id + "\",\"admin\")'>Admin Sign-off</button>";
+          html += "<button class='btn sup' onclick='signOff(\"" + d.id + "\",\"supervisor\")'>Supervisor</button>";
+          html += "<button class='btn steward' onclick='signOff(\"" + d.id + "\",\"shop_steward\")'>Shop Steward</button>";
+          html += "</div>";
+        }
+        html += "</div>";
+      });
+      feed.innerHTML = html;
+    }
+
+    function flagShop(id) {
+      if (confirm("Flag this DVIR for the shop queue?")) {
+        dvirsRef.child(id).update({ shopFlagged: true, shopFlaggedAt: firebase.database.ServerValue.TIMESTAMP });
+        alert("Flagged for shop.");
+      }
+    }
+
+    function signOff(id, role) {
+      if (confirm("Sign off as " + role + "?")) {
+        var update = {};
+        update[role + "SignedOff"] = true;
+        update[role + "SignedOffAt"] = firebase.database.ServerValue.TIMESTAMP;
+        dvirsRef.child(id).update(update);
+        alert("Signed off as " + role + ".");
+      }
+    }
+
+    function showHistory(type, number) {
+      if (!number) return;
+      var history = allDvirs.filter(function(d) {
+        return (type === "tractor" && d.tractor === number) || (type === "trailer" && d.trailer === number);
+      });
+      if (!history.length) {
+        alert("No history found for this " + type + ".");
+        return;
+      }
+      var msg = type.toUpperCase() + " " + number + " History (" + history.length + " inspections):\n\n";
+      history.forEach(function(d) {
+        var ds = d.timestamp ? new Date(d.timestamp).toLocaleDateString() : "?";
+        msg += ds + " - " + (d.inspectionType === "pre" ? "Pre" : "Post") + " - " + (d.outOfService ? "OOS" : "Clean") + " - " + (d.driverName || "?") + "\n";
+      });
+      alert(msg);
+    }
+  </script>
+</body>
+</html>
