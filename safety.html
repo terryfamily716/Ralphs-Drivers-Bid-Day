@@ -11,15 +11,15 @@
     header { background: #0d0d0d; padding: 10px 16px; border-bottom: 1px solid #333; text-align: center; flex-shrink: 0; }
     header h1 { font-size: 20px; font-weight: 700; }
     header p { font-size: 13px; color: #4ade80; }
-    .ticker-wrap { overflow: hidden; background: #0d0d0d; border-bottom: 2px solid #ef4444; padding: 14px 0; flex-shrink: 0; }
-    .ticker { display: inline-block; white-space: nowrap; animation: scroll 18s linear infinite; font-size: 28px; font-weight: 800; color: #ef4444; }
-    .ticker span { margin: 0 60px; }
+    .ticker-wrap { overflow: hidden; background: #0d0d0d; border-bottom: 3px solid #ef4444; padding: 18px 0; flex-shrink: 0; }
+    .ticker { display: inline-block; white-space: nowrap; animation: scroll 16s linear infinite; font-size: 34px; font-weight: 800; color: #ef4444; }
+    .ticker span { margin: 0 80px; }
     @keyframes scroll { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
-    .milestones { display: flex; justify-content: space-around; padding: 14px 16px; background: #0d0d0d; border-bottom: 1px solid #333; flex-shrink: 0; }
-    .milestone { text-align: center; font-size: 13px; color: #888; font-weight: 600; }
-    .milestone.hit { color: #4ade80; }
-    .milestone .bar { height: 8px; width: 50px; background: #333; border-radius: 4px; margin: 6px auto 0; }
-    .milestone.hit .bar { background: #4ade80; }
+    .milestones { padding: 16px; background: #0d0d0d; border-bottom: 1px solid #333; flex-shrink: 0; }
+    .bar-track { position: relative; height: 14px; background: #333; border-radius: 7px; margin-bottom: 8px; }
+    .bar-fill { height: 100%; width: 46%; background: linear-gradient(90deg, #4ade80, #22c55e); border-radius: 7px; }
+    .bar-labels { display: flex; justify-content: space-between; font-size: 12px; color: #888; font-weight: 600; }
+    .bar-labels span.hit { color: #4ade80; }
     .swipe-area { flex: 1; position: relative; overflow: hidden; touch-action: pan-y; }
     .memo-page { position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: 24px; display: none; flex-direction: column; justify-content: center; }
     .memo-page.active { display: flex; }
@@ -32,7 +32,7 @@
     .dot.active { background: #facc15; }
     .form-section { background: #0d0d0d; border-top: 1px solid #333; padding: 16px; flex-shrink: 0; }
     .form-section h2 { font-size: 16px; color: #60a5fa; margin-bottom: 10px; }
-    .form-section input, .form-section textarea { width: 100%; padding: 12px; background: #262626; border: 1px solid #444; border-radius: 6px; color: #fff; font-size: 14px; margin-bottom: 10px; }
+    .form-section textarea { width: 100%; padding: 12px; background: #262626; border: 1px solid #444; border-radius: 6px; color: #fff; font-size: 14px; margin-bottom: 10px; }
     .form-section button { width: 100%; padding: 14px; background: #ef4444; color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; }
     .back-link { display: block; text-align: center; padding: 10px 16px; background: #0d0d0d; border-top: 1px solid #333; color: #60a5fa; text-decoration: none; font-size: 13px; font-weight: 600; flex-shrink: 0; }
     .version { color: #FFD700; font-size: 12px; text-align: center; padding: 8px; }
@@ -47,50 +47,30 @@
     <div class="ticker"><span>46 DAYS INJURY FREE</span><span>46 DAYS INJURY FREE</span></div>
   </div>
   <div class="milestones">
-    <div class="milestone hit">25<div class="bar"></div></div>
-    <div class="milestone hit">50<div class="bar"></div></div>
-    <div class="milestone">75<div class="bar"></div></div>
-    <div class="milestone">100 BBQ<div class="bar"></div></div>
+    <div class="bar-track"><div class="bar-fill"></div></div>
+    <div class="bar-labels"><span class="hit">25</span><span class="hit">50</span><span>75</span><span>100 BBQ</span></div>
   </div>
   <div class="swipe-area" id="swipeArea">
     <div class="memo-page active" data-page="0">
       <div class="memo-card">
-        <h3>Welcome to the Safety Board</h3>
-        <p>This page tracks our injury-free streak and posts safety memos for the team. The counter resets to zero if anyone gets hurt on the job. Milestones at 25, 50, 75, and 100 days. 100 days earns a team barbecue.</p>
-        <div class="date">Posted December 2, 2026</div>
-      </div>
-    </div>
-    <div class="memo-page" data-page="1">
-      <div class="memo-card">
-        <h3>Dark Loading Docks Behind Stores</h3>
-        <p>Never work alone in isolated dark areas. If a store's back loading dock or freezer has no lighting or you feel unsafe, call dispatch before entering. Document the time and location on your trip ticket.</p>
-        <div class="date">Posted December 2, 2026</div>
-      </div>
-    </div>
-    <div class="memo-page" data-page="2">
-      <div class="memo-card">
-        <h3>Fatigue is a Safety Issue</h3>
-        <p>If you are too tired to drive safely, call in. Points are not worth your life or someone else's. California law protects drivers from being forced to operate when they feel unsafe to drive.</p>
+        <h3>Driver Fatigue</h3>
+        <p>All drivers are responsible for knowing when they can and can't drive safely. It is very important that if you are feeling fatigue at any time, you pull over if needed while on the route, but make sure you document on your trip ticket your feeling fatigue, the time you started your pullover, the time you ended it, and never pull over without documenting it on your trip ticket. It is very important that you put your safety above all else, as well as the safety of the public. Fatigue is real, and we gotta treat it as that.</p>
         <div class="date">Posted December 2, 2026</div>
       </div>
     </div>
   </div>
   <div class="dots">
     <div class="dot active"></div>
-    <div class="dot"></div>
-    <div class="dot"></div>
   </div>
   <div class="form-section">
-    <h2>Report a Safety Concern</h2>
+    <h2>Safety Concern</h2>
     <form action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
-      <input type="text" name="name" placeholder="Your name" required>
-      <input type="email" name="email" placeholder="Your email" required>
-      <textarea name="message" rows="4" placeholder="Describe the safety concern..." required></textarea>
-      <button type="submit">Send to Larry</button>
+      <textarea name="message" rows="5" placeholder="Describe the safety concern..." required></textarea>
+      <button type="submit">Send a Concern</button>
     </form>
   </div>
   <a class="back-link" href="index.html">&larr; Back to Bid Day Live</a>
-  <div class="version">12.02.26 V0.02</div>
+  <div class="version">12.02.26 V0.03</div>
   <script>
     var pages = document.querySelectorAll(".memo-page");
     var dots = document.querySelectorAll(".dot");
