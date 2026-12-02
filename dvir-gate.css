@@ -1,0 +1,13 @@
+.gate-panel { background: #262626; border: 2px solid #ef4444; border-radius: 10px; padding: 14px 16px; margin: 0 16px 16px; display: none; }
+.gate-panel.show { display: block; }
+.gate-panel.clean { border-color: #4ade80; }
+.gate-panel h3 { font-size: 14px; margin-bottom: 6px; }
+.gate-panel p { font-size: 12px; color: #ccc; margin-bottom: 10px; }
+.gate-panel .gate-meta { font-size: 11px; color: #888; margin-bottom: 10px; }
+.gate-panel .btn-ack { width: 100%; padding: 12px; background: #ef4444; color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.gate-panel.clean .btn-ack { background: #4ade80; color: #0d0d0d; }
+.checklist-lock { position: relative; }
+.checklist-lock::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(26,26,26,0.75); border-radius: 8px; z-index: 5; cursor: not-allowed; }
+.checklist-lock.unlocked::after { display: none; }
+.no-history-warn { background: #fbbf24; color: #0d0d0d; border-radius: 8px; padding: 10px 12px; font-size: 12px; font-weight: 600; margin-bottom: 10px; }
+.proceed-btn { margin-top: 8px; padding: 8px 14px; background: #0d0d0d; color: #fbbf24; border: 1px solid #fbbf24; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
