@@ -17,23 +17,8 @@
     if (t2) t2.textContent = txt;
   }
 
-  function updateBar() {
-    var d = daysInjuryFree();
-    var fill = document.getElementById("barFill");
-    var pct = Math.min(d, 100);
-    if (fill) fill.style.width = pct + "%";
-    [25, 50, 75, 100].forEach(function(m) {
-      var el = document.getElementById("m" + m);
-      if (el) {
-        if (d >= m) el.classList.add("hit");
-        else el.classList.remove("hit");
-      }
-    });
-  }
-
   updateTicker();
-  updateBar();
-  setInterval(function() { updateTicker(); updateBar(); }, 60000);
+  setInterval(updateTicker, 60000);
 
   var firebaseConfig = {
     apiKey: "AIzaSyDVSN_ZqKIkzlTbFgOkCrze8F6zIHuFho4",
