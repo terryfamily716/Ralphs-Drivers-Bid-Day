@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>Safety - Bid Day Live</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
+    header { background: #0d0d0d; padding: 10px 16px; border-bottom: 1px solid #333; text-align: center; flex-shrink: 0; }
+    header h1 { font-size: 20px; font-weight: 700; }
+    header p { font-size: 13px; color: #4ade80; }
+    .ticker-wrap { overflow: hidden; background: #0d0d0d; border-bottom: 3px solid #ef4444; padding: 18px 0; flex-shrink: 0; }
+    .ticker { display: inline-block; white-space: nowrap; animation: scroll 16s linear infinite; font-size: 34px; font-weight: 800; color: #ef4444; }
+    .ticker span { margin: 0 80px; }
+    @keyframes scroll { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+    .milestones { padding: 16px; background: #0d0d0d; border-bottom: 1px solid #333; flex-shrink: 0; }
+    .bar-track { position: relative; height: 14px; background: #333; border-radius: 7px; margin-bottom: 8px; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #4ade80, #22c55e); border-radius: 7px; width: 0; }
+    .bar-labels { display: flex; justify-content: space-between; font-size: 12px; color: #888; font-weight: 600; }
+    .bar-labels span.hit { color: #4ade80; }
+    .form-section { background: #0d0d0d; border-bottom: 1px solid #333; padding: 16px; flex-shrink: 0; }
+    .form-section h2 { font-size: 16px; color: #60a5fa; margin-bottom: 10px; }
+    .form-section textarea { width: 100%; padding: 12px; background: #262626; border: 1px solid #444; border-radius: 6px; color: #fff; font-size: 14px; margin-bottom: 10px; }
+    .form-section button { width: 100%; padding: 14px; background: #ef4444; color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .form-section button:active { background: #dc2626; }
+    .concerns-list { padding: 16px; }
+    .concern-card { background: #262626; border-radius: 10px; padding: 14px; margin-bottom: 10px; border-left: 4px solid #ef4444; }
+    .concern-card .who { font-size: 14px; font-weight: 700; color: #60a5fa; margin-bottom: 6px; }
+    .concern-card .text { font-size: 15px; color: #ddd; line-height: 1.5; }
+    .concern-card .time { font-size: 12px; color: #666; margin-top: 6px; }
+    .swipe-area { flex: 1; position: relative; overflow: hidden; touch-action: pan-y; min-height: 320px; }
+    .memo-page { position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: 24px; display: none; flex-direction: column; justify-content: center; }
+    .memo-page.active { display: flex; }
+    .memo-card { background: #262626; border-radius: 12px; padding: 24px; border-left: 6px solid #facc15; }
+    .memo-card h3 { font-size: 22px; color: #facc15; margin-bottom: 14px; font-weight: 800; }
+    .memo-card p { font-size: 18px; color: #ddd; line-height: 1.6; }
+    .memo-card .date { font-size: 12px; color: #666; margin-top: 16px; }
+    .dots { display: flex; justify-content: center; gap: 10px; padding: 12px; flex-shrink: 0; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; background: #444; }
+    .dot.active { background: #facc15; }
+    .back-link { display: block; text-align: center; padding: 10px 16px; background: #0d0d0d; border-top: 1px solid #333; color: #60a5fa; text-decoration: none; font-size: 13px; font-weight: 600; flex-shrink: 0; }
+    .version { color: #FFD700; font-size: 12px; text-align: center; padding: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Safety First</h1>
+    <p>Ralph's Drivers - Riverside</p>
+  </header>
+  <div class="ticker-wrap">
+    <div class="ticker" id="ticker"><span id="tickerText">DAYS INJURY FREE</span><span id="tickerText2">DAYS INJURY FREE</span></div>
+  </div>
+  <div class="milestones">
+    <div class="bar-track"><div class="bar-fill" id="barFill"></div></div>
+    <div class="bar-labels"><span id="m25">25</span><span id="m50">50</span><span id="m75">75</span><span id="m100">100 BBQ</span></div>
+  </div>
+  <div class="form-section">
+    <h2>Post a Safety Concern</h2>
+    <textarea id="concernInput" rows="4" placeholder="Describe the safety concern..."></textarea>
+    <button id="concernBtn" type="button">Send Concern</button>
+  </div>
+  <div class="concerns-list" id="concernsList"></div>
+  <div class="swipe-area" id="swipeArea">
+    <div class="memo-page active" data-page="0">
+      <div class="memo-card">
+        <h3>Driver Fatigue</h3>
+        <p>All drivers are responsible for knowing when they can and can't drive safely. It is very important that if you are feeling fatigue at any time, you pull over if needed while on the route, but make sure you document on your trip ticket your feeling fatigue, the time you started your pullover, the time you ended it, and never pull over without documenting it on your trip ticket. It is very important that you put your safety above all else, as well as the safety of the public. Fatigue is real, and we gotta treat it as that.</p>
+        <div class="date">Posted December 2, 2026</div>
+      </div>
+    </div>
+  </div>
+  <div class="dots">
+    <div class="dot active"></div>
+  </div>
+  <a class="back-link" href="index.html">&larr; Back to Bid Day Live</a>
+  <div class="version">12.04.26 V0.01</div>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="user-bar.js"></script>
+</body>
+</html>
