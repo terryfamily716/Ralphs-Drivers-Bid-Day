@@ -1,5 +1,6 @@
 // Bid Day Live subscription gate
 // Protects pages so only logged-in users with active or trialing subscription can access.
+// Admins bypass the subscription check and get full access.
 // Landing page (index.html), login.html, and profile.html stay open.
 
 (function() {
@@ -71,7 +72,12 @@
       }
       db.ref("profiles/" + user.uid).once("value").then(function(snap) {
         var p = snap.val() || {};
+        var role = (p.role || "").toLowerCase();
         var status = p.subscriptionStatus || "";
+        // Admin bypasses subscription check entirely
+        if (role === "admin") {
+          return;
+        }
         if (status === "active" || status === "trialing") {
           // Access granted. Do nothing.
           return;
