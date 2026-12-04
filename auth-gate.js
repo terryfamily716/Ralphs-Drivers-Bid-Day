@@ -1,6 +1,6 @@
 // Bid Day Live subscription gate
 // Protects pages so only logged-in users with active or trialing subscription can access.
-// Admins bypass the subscription check and get full access.
+// Admins (by role, email, or known UID) bypass the subscription check and get full access.
 // Landing page (index.html), login.html, and profile.html stay open.
 
 (function() {
@@ -13,6 +13,9 @@
     messagingSenderId: "484760625011",
     appId: "1:484760625011:web:5423a150cc158e8692af06"
   };
+
+  var ADMIN_EMAIL = "terryfamily716@gmail.com";
+  var ADMIN_UID = "9Z4FrTgwYfWYfP4s6a6Og6ttcvp2";
 
   function showGate(message, showTrialLink) {
     document.body.innerHTML = "";
@@ -57,6 +60,17 @@
     checkAccess();
   }
 
+  function isAdminUser(user, profile) {
+    if (!user) return false;
+    if (user.email && user.email.toLowerCase() === ADMIN_EMAIL) return true;
+    if (user.uid === ADMIN_UID) return true;
+    if (profile) {
+      var role = (profile.role || "").toLowerCase();
+      if (role === "admin") return true;
+    }
+    return false;
+  }
+
   function checkAccess() {
     var app;
     try { app = firebase.app(); } catch (e) {
@@ -70,20 +84,23 @@
         showGate("Please log in and subscribe to access this page.", true);
         return;
       }
+      // Immediate bypass for known admin email or UID
+      if (isAdminUser(user, null)) {
+        return;
+      }
       db.ref("profiles/" + user.uid).once("value").then(function(snap) {
         var p = snap.val() || {};
-        var role = (p.role || "").toLowerCase();
-        var status = p.subscriptionStatus || "";
-        // Admin bypasses subscription check entirely
-        if (role === "admin") {
+        if (isAdminUser(user, p)) {
           return;
         }
+        var status = p.subscriptionStatus || "";
         if (status === "active" || status === "trialing") {
-          // Access granted. Do nothing.
           return;
         }
         showGate("This page is available to subscribers and 7-day trial users only.", true);
       }).catch(function() {
+        // Even on error, allow known admin
+        if (isAdminUser(user, null)) return;
         showGate("Could not verify subscription. Please try again.", true);
       });
     });
