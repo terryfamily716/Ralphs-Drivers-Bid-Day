@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>Personal Journal - Bid Day Live</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; }
+    .header { background: #0d0d0d; border-bottom: 3px solid #ef4444; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+    .header h1 { font-size: clamp(18px, 4vw, 24px); font-weight: 800; }
+    .header a { color: #60a5fa; text-decoration: none; font-size: 16px; font-weight: 600; }
+    .container { max-width: 640px; margin: 0 auto; padding: 16px; }
+    .form-card { background: #0d0d0d; border: 1px solid #333; border-radius: 10px; padding: 16px; margin-bottom: 20px; }
+    .form-card h2 { font-size: 18px; margin-bottom: 12px; color: #facc15; }
+    label { display: block; font-size: 14px; color: #aaa; margin-bottom: 4px; margin-top: 10px; }
+    input, textarea { width: 100%; padding: 10px; background: #1a1a1a; border: 1px solid #444; border-radius: 6px; color: #fff; font-size: 16px; }
+    textarea { min-height: 100px; resize: vertical; }
+    .btn { display: block; width: 100%; padding: 14px; background: #3b82f6; border: none; border-radius: 8px; color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; margin-top: 14px; }
+    .btn:active { opacity: 0.8; }
+    .entry { background: #0d0d0d; border-left: 4px solid #60a5fa; border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+    .entry-date { font-size: 12px; color: #888; margin-bottom: 4px; }
+    .entry-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .entry-notes { font-size: 14px; line-height: 1.5; color: #ddd; white-space: pre-wrap; }
+    .empty { text-align: center; color: #888; padding: 40px 16px; }
+    .version { color: #FFD700; font-size: 12px; text-align: center; padding: 16px; }
+  </style>
+  <script src="auth-gate.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+</head>
+<body>
+  <div class="header">
+    <h1>Personal Journal</h1>
+    <a href="index.html">&larr; Back</a>
+  </div>
+  <div class="container">
+    <div class="form-card">
+      <h2>Add Timeline Entry</h2>
+      <label>Date</label>
+      <input type="date" id="entry-date">
+      <label>Title / Event</label>
+      <input type="text" id="entry-title" placeholder="e.g. Write-up, meeting, incident">
+      <label>Details / Notes</label>
+      <textarea id="entry-notes" placeholder="Document what happened, who was involved, times, what was said..."></textarea>
+      <button class="btn" onclick="addEntry()">Save Entry</button>
+    </div>
+    <div id="entries"></div>
+  </div>
+  <div class="version">12.03.26 V0.01</div>
+
+  <script>
+    var firebaseConfig = {
+      apiKey: "AIzaSyDVSN_ZqKIkzlTbFgOkCrze8F6zIHuFho4",
+      authDomain: "bid-day-chat.firebaseapp.com",
+      databaseURL: "https://bid-day-chat-default-rtdb.firebaseio.com",
+      projectId: "bid-day-chat",
+      storageBucket: "bid-day-chat.firebasestorage.app",
+      messagingSenderId: "484760625011",
+      appId: "1:484760625011:web:5423a150cc158e8692af06"
+    };
+    try { firebase.initializeApp(firebaseConfig); } catch (e) {}
+    var auth = firebase.auth();
+    var db = firebase.database();
+    var myUid = null;
+    var entriesRef = null;
+
+    document.getElementById("entry-date").value = new Date().toISOString().split("T")[0];
+
+    auth.onAuthStateChanged(function(user) {
+      if (!user) return;
+      myUid = user.uid;
+      entriesRef = db.ref("personal-journals/" + myUid + "/entries");
+      loadEntries();
+    });
+
+    function loadEntries() {
+      if (!entriesRef) return;
+      entriesRef.orderByChild("timestamp").on("value", function(snap) {
+        var list = [];
+        if (snap.exists()) {
+          snap.forEach(function(child) {
+            var e = child.val();
+            e.id = child.key;
+            list.push(e);
+          });
+        }
+        list.reverse();
+        render(list);
+      });
+    }
+
+    function render(list) {
+      var el = document.getElementById("entries");
+      if (!list.length) {
+        el.innerHTML = "<div class='empty'>No entries yet. Add your first timeline note above.</div>";
+        return;
+      }
+      var html = "";
+      list.forEach(function(e) {
+        var ds = e.date || (e.timestamp ? new Date(e.timestamp).toLocaleDateString() : "");
+        html += "<div class='entry'>";
+        html += "<div class='entry-date'>" + ds + "</div>";
+        html += "<div class='entry-title'>" + (e.title || "Untitled") + "</div>";
+        html += "<div class='entry-notes'>" + (e.notes || "") + "</div>";
+        html += "</div>";
+      });
+      el.innerHTML = html;
+    }
+
+    function addEntry() {
+      if (!myUid || !entriesRef) {
+        alert("Please wait for login to finish.");
+        return;
+      }
+      var date = document.getElementById("entry-date").value;
+      var title = document.getElementById("entry-title").value.trim();
+      var notes = document.getElementById("entry-notes").value.trim();
+      if (!title && !notes) {
+        alert("Enter a title or some details.");
+        return;
+      }
+      entriesRef.push({
+        date: date,
+        title: title,
+        notes: notes,
+        timestamp: firebase.database.ServerValue.TIMESTAMP
+      }).then(function() {
+        document.getElementById("entry-title").value = "";
+        document.getElementById("entry-notes").value = "";
+        document.getElementById("entry-date").value = new Date().toISOString().split("T")[0];
+      }).catch(function(err) {
+        alert("Could not save: " + err.message);
+      });
+    }
+  </script>
+</body>
+</html>
