@@ -13,6 +13,7 @@
     header { background: #0d0d0d; padding: 10px 16px; border-bottom: 1px solid #333; text-align: center; flex-shrink: 0; }
     header h1 { font-size: 20px; font-weight: 700; }
     header p { font-size: 13px; color: #4ade80; }
+    .back-link-top { display: block; text-align: center; padding: 8px 16px; background: #0d0d0d; color: #60a5fa; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #333; flex-shrink: 0; }
     .ticker-wrap { overflow: hidden; background: #0d0d0d; border-bottom: 3px solid #ef4444; padding: 18px 0; flex-shrink: 0; }
     .ticker { display: inline-block; white-space: nowrap; animation: scroll 16s linear infinite; font-size: 34px; font-weight: 800; color: #ef4444; }
     .ticker span { margin: 0 80px; }
@@ -37,7 +38,6 @@
     .dots { display: flex; justify-content: center; gap: 10px; padding: 12px; flex-shrink: 0; }
     .dot { width: 12px; height: 12px; border-radius: 50%; background: #444; }
     .dot.active { background: #facc15; }
-    .back-link { display: block; text-align: center; padding: 10px 16px; background: #0d0d0d; border-top: 1px solid #333; color: #60a5fa; text-decoration: none; font-size: 13px; font-weight: 600; flex-shrink: 0; }
     .version { color: #FFD700; font-size: 12px; text-align: center; padding: 8px; }
   </style>
 </head>
@@ -46,6 +46,7 @@
     <h1>Safety First</h1>
     <p>Ralph's Drivers - Riverside</p>
   </header>
+  <a class="back-link-top" href="index.html">&larr; Back to Bid Day Live</a>
   <div class="ticker-wrap">
     <div class="ticker" id="ticker"><span id="tickerText">DAYS INJURY FREE</span><span id="tickerText2">DAYS INJURY FREE</span></div>
   </div>
@@ -67,8 +68,7 @@
   <div class="dots">
     <div class="dot active"></div>
   </div>
-  <a class="back-link" href="index.html">&larr; Back to Bid Day Live</a>
-  <div class="version">12.04.26 V0.05</div>
+  <div class="version">12.04.26 V0.06</div>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
