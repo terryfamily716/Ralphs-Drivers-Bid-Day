@@ -14,7 +14,7 @@
     .subtitle { font-size: clamp(16px, 4vw, 20px); color: #ddd; text-align: center; margin-bottom: 24px; font-weight: 600; }
     .feature-card { background: #0d0d0d; border: 3px solid #333; border-radius: 10px; padding: 20px; margin-bottom: 16px; }
     .feature-card h2 { font-size: clamp(20px, 5vw, 26px); margin-bottom: 12px; letter-spacing: 0.5px; }
-    .feature-card.safety h2 { color: #ef4444; border-color: #ef4444; }
+    .feature-card.safety h2 { color: #ef4444; }
     .feature-card.memos h2 { color: #facc15; }
     .feature-card.tabs h2 { color: #60a5fa; }
     .feature-card.schedule h2 { color: #4ade80; }
@@ -115,7 +115,7 @@
       <h2>Store Locations</h2>
       <ul>
         <li>Company store locations link for route reference</li>
-        <li>Currently Ralph's Grocery only, other tenants add their own</li>
+        <li>Currently Ralph's Grocery only (other tenants will add their own)</li>
         <li>Opens in a new tab to the store directory</li>
       </ul>
     </div>
@@ -123,7 +123,9 @@
     <div class="feature-card admin">
       <h2>Admin</h2>
       <ul>
-        <li>Pending driver profile approval queue with selfie review</li>
+        <li>Per-company admin controls drivers, profiles, and roles within their own fleet only</li>
+        <li>Master admin (above company admins) has full visibility and control across all tenants</li>
+        <li>Pending driver profile approval queue</li>
         <li>Role assignment: driver, supervisor, shop steward, admin</li>
         <li>Pending, approved, and rejected stats</li>
         <li>Direct link to the Stripe dashboard</li>
@@ -148,6 +150,7 @@
         <li>Every approved driver on the platform</li>
         <li>Online status with green dots, last-seen timestamps</li>
         <li>One-tap to start a direct message with anyone</li>
+        <li>Company-specific: drivers only see members from their own fleet (multi-tenant)</li>
       </ul>
     </div>
 
@@ -170,7 +173,7 @@
     </div>
 
     <p class="note">This is a preview page. Nothing on the live landing page has changed.</p>
-    <p class="version">12.05.26 V0.03 - PREVIEW ONLY</p>
+    <p class="version">12.05.26 V0.04 - PREVIEW ONLY</p>
   </div>
 </body>
 </html>
