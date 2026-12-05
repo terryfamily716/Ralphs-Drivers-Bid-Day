@@ -49,6 +49,10 @@
     .photo-thumb .remove-btn { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; background: #ef4444; color: #fff; border: none; font-size: 12px; }
     .signatures { margin-bottom: 20px; }
     .sig-line { border-bottom: 1px solid #555; padding: 18px 0 6px; font-size: 12px; color: #888; }
+    .sig-canvas { border: 1px solid #444; background: #fff; width: 100%; height: 120px; touch-action: none; border-radius: 6px; }
+    .sig-preview { max-width: 100%; height: 80px; border: 1px solid #444; background: #fff; border-radius: 6px; }
+    .confirm-sig { display: block; margin: 10px 0; font-size: 14px; color: #ccc; }
+    .clear-btn { margin-top: 8px; padding: 8px 16px; background: #ef4444; color: #fff; border: none; border-radius: 6px; font-size: 13px; }
     .footer { background: #0d0d0d; padding: 10px 16px; border-top: 1px solid #333; text-align: center; font-size: 10px; color: #666; }
     .back-link { display: block; text-align: center; padding: 10px 16px; background: #0d0d0d; border-top: 1px solid #333; color: #60a5fa; text-decoration: none; font-size: 13px; font-weight: 600; }
     .pdf-btn { display: block; width: calc(100% - 32px); margin: 0 16px 16px; padding: 14px; background: #60a5fa; color: #0d0d0d; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
@@ -111,6 +115,18 @@
       <div class="photo-thumbs" id="photoThumbs"></div>
     </div>
     <div class="signatures">
+      <div id="driverSigSection">
+        <div id="sigCanvasContainer" style="display:none;">
+          <label style="font-size:12px;color:#ccc;display:block;margin-bottom:4px;">Draw your signature (first time only)</label>
+          <canvas id="sigCanvas" class="sig-canvas"></canvas>
+          <button type="button" class="clear-btn" onclick="clearSig()">Clear Signature</button>
+        </div>
+        <div id="sigPreviewContainer" style="display:none;">
+          <label style="font-size:12px;color:#ccc;display:block;margin-bottom:4px;">Your saved signature</label>
+          <img id="sigPreview" class="sig-preview" alt="Saved signature">
+          <label class="confirm-sig"><input type="checkbox" id="confirmSig"> Confirm this is my signature for this DVIR</label>
+        </div>
+      </div>
       <div class="sig-line">Driver Signature</div>
       <div class="sig-line">Mechanic Signature</div>
       <div class="sig-line">Supervisor Signature</div>
@@ -118,7 +134,7 @@
   </div>
   <button class="pdf-btn" onclick="generatePDF()">Download PDF & Submit to Board</button>
   <a class="back-link" href="index.html">&larr; Back to Bid Day Live</a>
-  <div class="footer">FMCSA requires retention of DVIRs for a minimum of 90 days (49 CFR 396.11). Data retained 90 days. Checklist per 49 CFR 396 Appendix G. 12.02.26 V0.16</div>
+  <div class="footer">FMCSA requires retention of DVIRs for a minimum of 90 days (49 CFR 396.11). Data retained 90 days. Checklist per 49 CFR 396 Appendix G. 12.05.26 V0.17</div>
   <script src="dvir-gate.js"></script>
   <script>
     var firebaseConfig = {
@@ -132,10 +148,13 @@
     };
     try { firebase.initializeApp(firebaseConfig); } catch (e) {}
     var db = firebase.database();
-    var APP_VERSION = "12.02.26 V0.16";
+    var APP_VERSION = "12.05.26 V0.17";
     var currentTab = "pre";
     var isOOS = false;
     var photos = [];
+    var signatureDataUrl = null;
+    var hasSavedSignature = false;
+    var canvas, ctx, drawing = false;
 
     function setAllPass() {
       document.querySelectorAll(".checklist-item .check").forEach(function(el) {
@@ -219,6 +238,61 @@
       input.value = "";
     }
 
+    function initCanvas() {
+      canvas = document.getElementById("sigCanvas");
+      ctx = canvas.getContext("2d");
+      canvas.width = canvas.offsetWidth;
+      canvas.height = 120;
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+
+      function getPos(e) {
+        var rect = canvas.getBoundingClientRect();
+        var x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+        var y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+        return {x: x, y: y};
+      }
+
+      canvas.addEventListener("mousedown", function(e) { drawing = true; var p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+      canvas.addEventListener("mousemove", function(e) { if (!drawing) return; var p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+      canvas.addEventListener("mouseup", function() { drawing = false; });
+      canvas.addEventListener("mouseleave", function() { drawing = false; });
+
+      canvas.addEventListener("touchstart", function(e) { e.preventDefault(); drawing = true; var p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+      canvas.addEventListener("touchmove", function(e) { e.preventDefault(); if (!drawing) return; var p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+      canvas.addEventListener("touchend", function() { drawing = false; });
+    }
+
+    function clearSig() {
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function getCanvasData() {
+      if (!canvas) return null;
+      return canvas.toDataURL("image/png");
+    }
+
+    function loadSignature() {
+      var user = firebase.auth().currentUser;
+      if (!user) return;
+      db.ref("profiles/" + user.uid + "/signature").once("value").then(function(snap) {
+        var sig = snap.val();
+        if (sig) {
+          hasSavedSignature = true;
+          signatureDataUrl = sig;
+          document.getElementById("sigPreview").src = sig;
+          document.getElementById("sigPreviewContainer").style.display = "block";
+        } else {
+          document.getElementById("sigCanvasContainer").style.display = "block";
+          initCanvas();
+        }
+      }).catch(function() {
+        document.getElementById("sigCanvasContainer").style.display = "block";
+        initCanvas();
+      });
+    }
+
     function generatePDF() {
       var firstName = document.getElementById("firstName").value || "";
       var lastName = document.getElementById("lastName").value || "";
@@ -233,6 +307,26 @@
       if (!gateAcknowledged) {
         alert("Please review and acknowledge the previous DVIR (or proceed if none) before submitting.");
         return;
+      }
+
+      // Signature handling
+      if (!hasSavedSignature) {
+        signatureDataUrl = getCanvasData();
+        if (!signatureDataUrl || signatureDataUrl.length < 100) {
+          alert("Please draw your signature before submitting.");
+          return;
+        }
+        var user = firebase.auth().currentUser;
+        if (user) {
+          db.ref("profiles/" + user.uid + "/signature").set(signatureDataUrl).catch(function(err) {
+            console.error("Signature save failed:", err);
+          });
+        }
+      } else {
+        if (!document.getElementById("confirmSig").checked) {
+          alert("Please confirm your signature before submitting.");
+          return;
+        }
       }
 
       var payload = {
@@ -300,7 +394,15 @@
         }
         y += 6;
       }
-      doc.text("Driver Signature: _______________________", 20, y); y += 10;
+      if (signatureDataUrl) {
+        if (y > 240) { doc.addPage(); y = 20; }
+        doc.text("Driver Signature:", 20, y);
+        y += 6;
+        doc.addImage(signatureDataUrl, "PNG", 20, y, 80, 30);
+        y += 36;
+      } else {
+        doc.text("Driver Signature: _______________________", 20, y); y += 10;
+      }
       doc.text("Mechanic Signature: _______________________", 20, y); y += 10;
       doc.text("Supervisor Signature: _______________________", 20, y); y += 14;
       doc.setFontSize(9);
@@ -312,6 +414,11 @@
 
     // Default all green on load
     setAllPass();
+
+    // Load signature once auth is ready
+    firebase.auth().onAuthStateChanged(function(user) {
+      if (user) loadSignature();
+    });
   </script>
 </body>
 </html>
