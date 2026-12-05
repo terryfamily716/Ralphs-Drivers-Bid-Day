@@ -11,6 +11,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <link rel="stylesheet" href="dvir-gate.css">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -134,7 +135,7 @@
   </div>
   <button class="pdf-btn" onclick="generatePDF()">Download PDF & Submit to Board</button>
   <a class="back-link" href="index.html">&larr; Back to Bid Day Live</a>
-  <div class="footer">FMCSA requires retention of DVIRs for a minimum of 90 days (49 CFR 396.11). Data retained 90 days. Checklist per 49 CFR 396 Appendix G. 12.05.26 V0.17</div>
+  <div class="footer">FMCSA requires retention of DVIRs for a minimum of 90 days (49 CFR 396.11). Data retained 90 days. Checklist per 49 CFR 396 Appendix G. 12.05.26 V0.18</div>
   <script src="dvir-gate.js"></script>
   <script>
     var firebaseConfig = {
@@ -148,7 +149,7 @@
     };
     try { firebase.initializeApp(firebaseConfig); } catch (e) {}
     var db = firebase.database();
-    var APP_VERSION = "12.05.26 V0.17";
+    var APP_VERSION = "12.05.26 V0.18";
     var currentTab = "pre";
     var isOOS = false;
     var photos = [];
