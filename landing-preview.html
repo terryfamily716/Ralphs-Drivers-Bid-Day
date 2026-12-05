@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>Bid Day Live - What This App Is</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; padding: 16px; }
+    .back-link { display: block; color: #60a5fa; font-size: 18px; font-weight: 700; text-decoration: none; margin-bottom: 20px; padding: 12px; border: 3px solid #60a5fa; border-radius: 10px; text-align: center; max-width: 640px; margin-left: auto; margin-right: auto; }
+    .hero { max-width: 640px; margin: 0 auto; }
+    h1 { font-size: clamp(26px, 6vw, 36px); color: #fff; text-align: center; margin-bottom: 8px; }
+    .subtitle { font-size: clamp(16px, 4vw, 20px); color: #ddd; text-align: center; margin-bottom: 24px; font-weight: 600; }
+    .feature-card { background: #0d0d0d; border: 3px solid #333; border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+    .feature-card h2 { font-size: clamp(20px, 5vw, 26px); margin-bottom: 12px; letter-spacing: 0.5px; }
+    .feature-card.safety h2 { color: #ef4444; border-color: #ef4444; }
+    .feature-card.memos h2 { color: #facc15; }
+    .feature-card.tabs h2 { color: #60a5fa; }
+    .feature-card.schedule h2 { color: #4ade80; }
+    .feature-card.dvir h2 { color: #f97316; }
+    .feature-card.personal h2 { color: #facc15; }
+    .feature-card.chat h2 { color: #2dd4bf; }
+    .feature-card.stores h2 { color: #a78bfa; }
+    .feature-card.admin h2 { color: #ef4444; }
+    .feature-card.global h2 { color: #f97316; }
+    .feature-card.directory h2 { color: #c084fc; }
+    .feature-card.teamster h2 { color: #ef4444; }
+    .feature-card.profile h2 { color: #60a5fa; }
+    .feature-card ul { list-style: none; padding: 0; }
+    .feature-card li { font-size: clamp(15px, 3.8vw, 18px); color: #ddd; line-height: 1.5; margin-bottom: 10px; padding-left: 24px; position: relative; }
+    .feature-card li:before { content: "\2713"; position: absolute; left: 0; color: #4ade80; font-weight: 800; }
+    .feature-card.safety li:before { color: #ef4444; }
+    .note { font-size: 14px; color: #888; text-align: center; margin-top: 24px; max-width: 640px; margin-left: auto; margin-right: auto; }
+    .version { color: #FFD700; font-size: 14px; text-align: center; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <a class="back-link" href="index.html">&larr; Back to Landing Page</a>
+  <div class="hero">
+    <h1>What This App Is</h1>
+    <p class="subtitle">Bid Day Live is built for Ralph's Grocery delivery drivers in the Riverside area. Here's everything inside.</p>
+
+    <div class="feature-card safety">
+      <h2>Safety</h2>
+      <ul>
+        <li>Scrolling injury-free days ticker you bump daily</li>
+        <li>Milestone markers at 25, 50, 75, and 100 days with a 100-day barbecue goal</li>
+        <li>Driver Fatigue memo and other safety posts from management</li>
+        <li>Send a safety concern straight to Larry's inbox from your phone</li>
+      </ul>
+    </div>
+
+    <div class="feature-card memos">
+      <h2>Driver Memos</h2>
+      <ul>
+        <li>Posted memos from management and the union</li>
+        <li>Swipe left or right between multiple memo pages</li>
+        <li>Timestamps on every post so you know when it dropped</li>
+      </ul>
+    </div>
+
+    <div class="feature-card tabs">
+      <h2>Bid Day Live Tabs</h2>
+      <ul>
+        <li>Live bid sheet pulled straight from the published Google Sheet</li>
+        <li>See every driver's bid, start times, and seniority in real time</li>
+        <li>Updates as the sheet updates, no refresh needed</li>
+      </ul>
+    </div>
+
+    <div class="feature-card schedule">
+      <h2>Driver Schedule</h2>
+      <ul>
+        <li>Full weekly schedule board for the Riverside yard</li>
+        <li>Master, After 1800, Floaters, Part Time, and Yard sections</li>
+        <li>Swipeable week view with dots for each day</li>
+      </ul>
+    </div>
+
+    <div class="feature-card dvir">
+      <h2>DVIR</h2>
+      <ul>
+        <li>Digital vehicle inspection report, pre-trip or post-trip</li>
+        <li>All 21 FMCSA checklist items default to green pass</li>
+        <li>Tap any item to mark it failed, auto out-of-service status</li>
+        <li>Previous DVIR gate: see the last report for your tractor first</li>
+        <li>Body damage photo capture baked into the PDF</li>
+        <li>Three signature lines: driver, mechanic, supervisor</li>
+        <li>Submits live to the global board for supervisors and shop</li>
+      </ul>
+    </div>
+
+    <div class="feature-card personal">
+      <h2>Personal</h2>
+      <ul>
+        <li>Private journal space for your own notes</li>
+        <li>Not visible to other drivers or management</li>
+      </ul>
+    </div>
+
+    <div class="feature-card chat">
+      <h2>Chat</h2>
+      <ul>
+        <li>Teamster Delivery Drivers chat room</li>
+        <li>Sign in with your profile, no name typing</li>
+        <li>Online presence list with join times</li>
+        <li>Photo sharing with thumbnails</li>
+        <li>Profanity filter keeps it clean</li>
+        <li>Last 100 messages load on join, history stays</li>
+        <li>Direct messages between any two drivers</li>
+        <li>Red unread badge on the menu and chat link</li>
+      </ul>
+    </div>
+
+    <div class="feature-card stores">
+      <h2>Store Locations</h2>
+      <ul>
+        <li>Ralph's store locations link for route reference</li>
+        <li>Opens in a new tab to the store directory</li>
+      </ul>
+    </div>
+
+    <div class="feature-card admin">
+      <h2>Admin</h2>
+      <ul>
+        <li>Pending driver profile approval queue with selfie review</li>
+        <li>Role assignment: driver, supervisor, shop steward, admin</li>
+        <li>Pending, approved, and rejected stats</li>
+        <li>Direct link to the Stripe dashboard</li>
+      </ul>
+    </div>
+
+    <div class="feature-card global">
+      <h2>Global DVIR Board</h2>
+      <ul>
+        <li>Every driver's inspection from every tractor, live</li>
+        <li>Stats bar: total, clean, and out-of-service counts</li>
+        <li>Filter by pre-trip, post-trip, or out-of-service</li>
+        <li>Search by unit number, tap for full history</li>
+        <li>Red-tag cards get a Shop sign-off button</li>
+        <li>Clean cards get Admin, Supervisor, or Shop Steward sign-off</li>
+      </ul>
+    </div>
+
+    <div class="feature-card directory">
+      <h2>Member Directory</h2>
+      <ul>
+        <li>Every approved driver on the platform</li>
+        <li>Online status with green dots, last-seen timestamps</li>
+        <li>One-tap to start a direct message with anyone</li>
+      </ul>
+    </div>
+
+    <div class="feature-card teamster">
+      <h2>Teamster Board</h2>
+      <ul>
+        <li>Community board for drivers to post and reply</li>
+        <li>Yellow-border cards with name, text, and timestamp</li>
+        <li>Posts pull your name from your profile automatically</li>
+      </ul>
+    </div>
+
+    <div class="feature-card profile">
+      <h2>Create Driver Profile</h2>
+      <ul>
+        <li>First name, last name, and email only</li>
+        <li>Auto-approves for the admin email, pending for everyone else</li>
+        <li>Redirects to the Stripe subscription after save</li>
+      </ul>
+    </div>
+
+    <p class="note">This is a preview page. Nothing on the live landing page has changed.</p>
+    <p class="version">12.05.26 V0.01 - PREVIEW ONLY</p>
+  </div>
+</body>
+</html>
