@@ -12,6 +12,19 @@
     .hero { max-width: 640px; margin: 0 auto; }
     h1 { font-size: clamp(26px, 6vw, 36px); color: #fff; text-align: center; margin-bottom: 8px; }
     .subtitle { font-size: clamp(16px, 4vw, 20px); color: #ddd; text-align: center; margin-bottom: 24px; font-weight: 600; }
+    .sub-banner { background: #fff; color: #111; border-radius: 14px; padding: 28px 24px; margin-bottom: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); border: 3px solid #FFD700; }
+    .sub-banner h2 { font-size: clamp(22px, 5.5vw, 28px); text-align: center; margin-bottom: 18px; color: #111; }
+    .sub-row { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; margin-bottom: 20px; }
+    .sub-box { flex: 1 1 240px; background: #f5f5f5; border-radius: 10px; padding: 16px; text-align: center; border: 2px solid #ccc; }
+    .sub-box .price { font-size: clamp(20px, 5vw, 26px); font-weight: 800; color: #111; margin-bottom: 4px; }
+    .sub-box .detail { font-size: clamp(14px, 3.5vw, 17px); color: #444; line-height: 1.4; }
+    .sub-box.fleet { border-color: #3b82f6; }
+    .sub-box.fleet .price { color: #1d4ed8; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+    .btn { display: block; text-decoration: none; font-size: clamp(17px, 4.5vw, 21px); font-weight: 800; padding: 14px 28px; border-radius: 10px; text-align: center; flex: 1 1 220px; transition: transform 0.15s; }
+    .btn:active { transform: scale(0.96); }
+    .btn-driver { background: #16a34a; color: #fff; border: 3px solid #15803d; }
+    .btn-company { background: #2563eb; color: #fff; border: 3px solid #1d4ed8; }
     .feature-card { background: #0d0d0d; border: 3px solid #333; border-radius: 10px; padding: 20px; margin-bottom: 16px; }
     .feature-card h2 { font-size: clamp(20px, 5vw, 26px); margin-bottom: 12px; letter-spacing: 0.5px; }
     .feature-card.safety h2 { color: #ef4444; }
@@ -40,6 +53,24 @@
   <div class="hero">
     <h1>What This App Is</h1>
     <p class="subtitle">Bid Day Live is built for trucking companies and their delivery drivers. Multi-tenant ready, so any fleet can run their own branded instance. Here's everything inside.</p>
+
+    <div class="sub-banner">
+      <h2>Choose Your Path</h2>
+      <div class="sub-row">
+        <div class="sub-box">
+          <div class="price">$3.99 / month</div>
+          <div class="detail">Individual driver plan<br>7-day free trial<br>TOP10 code: half off first month</div>
+        </div>
+        <div class="sub-box fleet">
+          <div class="price">From $3 / driver</div>
+          <div class="detail">Fleet / company accounts<br>Volume pricing available<br>White-label branding included</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-driver" href="profile.html">I'm a Driver</a>
+        <a class="btn btn-company" href="contact.html?subject=Fleet%20Inquiry">I'm a Company</a>
+      </div>
+    </div>
 
     <div class="feature-card safety">
       <h2>Safety</h2>
@@ -173,7 +204,7 @@
     </div>
 
     <p class="note">This is a preview page. Nothing on the live landing page has changed.</p>
-    <p class="version">12.05.26 V0.04 - PREVIEW ONLY</p>
+    <p class="version">12.05.26 V0.05 - PREVIEW ONLY</p>
   </div>
 </body>
 </html>
