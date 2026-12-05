@@ -1,12 +1,12 @@
 {
-  "name": "Bid Day Live - Ralph's Drivers",
+  "name": "Bid Day Live",
   "short_name": "Bid Day Live",
   "start_url": "/Ralphs-Drivers-Bid-Day/",
   "scope": "/Ralphs-Drivers-Bid-Day/",
   "display": "standalone",
   "background_color": "#0f1419",
   "theme_color": "#0f1419",
-  "description": "Real-time bid board, DVIR inspections, safety updates, and driver chat for Ralph's Grocery drivers.",
+  "description": "Real-time bid board, DVIR inspections, safety updates, and driver chat for trucking companies and delivery drivers.",
   "lang": "en-US",
   "orientation": "any",
   "icons": [
