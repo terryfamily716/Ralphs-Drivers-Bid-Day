@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>Shop Queue - Bid Day Live</title>
+  <script src="auth-gate.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; }
+    .header { background: #0d0d0d; border-bottom: 3px solid #ef4444; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+    .header h1 { font-size: clamp(18px, 4vw, 24px); font-weight: 800; }
+    .header a { color: #60a5fa; text-decoration: none; font-size: 16px; font-weight: 600; }
+    .feed { padding: 16px; }
+    .card { background: #0d0d0d; border: 1px solid #ef4444; border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+    .driver { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
+    .meta { font-size: 14px; color: #aaa; margin-bottom: 4px; }
+    .defect { color: #ef4444; font-weight: 600; margin: 8px 0; }
+    .btn { padding: 10px 16px; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 14px; background: #4ade80; color: #0d0d0d; margin-top: 8px; }
+    .notes { width: 100%; margin-top: 8px; padding: 8px; background: #262626; border: 1px solid #444; border-radius: 6px; color: #fff; }
+    .empty { text-align: center; color: #888; padding: 40px; }
+    .version { color: #FFD700; font-size: 12px; text-align: center; padding: 16px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Shop Queue</h1>
+    <a href="global-dvir.html">&larr; Back to Global Board</a>
+  </div>
+  <div class="feed" id="feed"><div class="empty">Loading shop-flagged DVIRs...</div></div>
+  <div class="version">12.06.26 V0.01</div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script>
+    var firebaseConfig = {
+      apiKey: "AIzaSyDVSN_ZqKIkzlTbFgOkCrze8F6zIHuFho4",
+      authDomain: "bid-day-chat.firebaseapp.com",
+      databaseURL: "https://bid-day-chat-default-rtdb.firebaseio.com",
+      projectId: "bid-day-chat",
+      storageBucket: "bid-day-chat.firebasestorage.app",
+      messagingSenderId: "484760625011",
+      appId: "1:484760625011:web:5423a150cc158e8692af06"
+    };
+    try { firebase.initializeApp(firebaseConfig); } catch (e) {}
+    var db = firebase.database();
+    var dvirsRef = db.ref("bid-day-dvirs");
+
+    function loadQueue() {
+      dvirsRef.orderByChild("shopFlagged").equalTo(true).on("value", function(snap) {
+        var feed = document.getElementById("feed");
+        var items = [];
+        if (snap.exists()) {
+          snap.forEach(function(child) {
+            var d = child.val();
+            d.id = child.key;
+            items.push(d);
+          });
+        }
+        items.reverse();
+        if (!items.length) {
+          feed.innerHTML = "<div class='empty'>No open shop flags. All clear.</div>";
+          return;
+        }
+        var html = "";
+        items.forEach(function(d) {
+          var dateStr = d.timestamp ? new Date(d.timestamp).toLocaleString() : "Unknown";
+          var defects = d.defects || d.otherNotes || "Defect flagged";
+          html += "<div class='card' data-id='" + d.id + "'>";
+          html += "<div class='driver'>" + (d.driverName || "Unknown Driver") + "</div>";
+          html += "<div class='meta'>Tractor: " + (d.tractor || "N/A") + " &bull; Trailer: " + (d.trailer || "N/A") + "</div>";
+          html += "<div class='meta'>Odo: " + (d.odometer || d.beginningOdometer || "N/A") + " &bull; " + dateStr + "</div>";
+          html += "<div class='defect'>" + defects + "</div>";
+          html += "<textarea class='notes' placeholder='Mechanic notes (optional)'></textarea>";
+          html += "<button class='btn' onclick='certifyRepair(\"" + d.id + "\", this)'>Certify Repair</button>";
+          html += "</div>";
+        });
+        feed.innerHTML = html;
+      });
+    }
+
+    function certifyRepair(id, btn) {
+      var card = btn.closest(".card");
+      var notes = card.querySelector(".notes").value || "";
+      if (!confirm("Mark this defect as repaired and clear from shop queue?")) return;
+      var update = {
+        shopFlagged: false,
+        shopResolved: true,
+        shopResolvedAt: firebase.database.ServerValue.TIMESTAMP,
+        shopNotes: notes,
+        mechanicCertified: true
+      };
+      dvirsRef.child(id).update(update).then(function() {
+        alert("Repair certified. Removed from shop queue.");
+      }).catch(function(err) {
+        alert("Error: " + err.message);
+      });
+    }
+
+    firebase.auth().onAuthStateChanged(function(user) {
+      if (user) loadQueue();
+      else document.getElementById("feed").innerHTML = "<div class='empty'>Sign in required.</div>";
+    });
+  </script>
+</body>
+</html>
