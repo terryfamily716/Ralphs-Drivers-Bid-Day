@@ -31,7 +31,9 @@
     .rates { padding: 12px 16px; background: #0d0d0d; border-bottom: 1px solid #333; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
     .rates label { display: flex; align-items: center; gap: 6px; font-size: 15px; }
     .rates input { width: 80px; padding: 6px; border-radius: 6px; border: 1px solid #555; background: #1a1a1a; color: #fff; font-size: 16px; }
-    .extra-day { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 8px 0; font-size: 16px; }
+    .extra-day { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 12px 0 16px; font-size: 18px; font-weight: 700; color: #facc15; }
+    .extra-day input[type="checkbox"] { width: 28px; height: 28px; accent-color: #facc15; cursor: pointer; }
+    .extra-day label { cursor: pointer; }
     .day-row { font-size: 15px; margin: 8px 0; padding: 8px; background: #111; border-radius: 8px; border-left: 4px solid #4ade80; }
     .version { color: #FFD700; font-size: 12px; text-align: center; padding: 8px; }
   </style>
@@ -84,7 +86,7 @@
     <div id="log-list" style="font-size:15px;line-height:1.6;"></div>
   </div>
 
-  <div class="version">12.06.26 V0.04</div>
+  <div class="version">12.06.26 V0.05</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
