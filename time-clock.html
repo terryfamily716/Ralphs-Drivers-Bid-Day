@@ -61,7 +61,7 @@
     <div id="log-list" style="font-size:15px;line-height:1.6;"></div>
   </div>
 
-  <div class="version">12.06.26 V0.02</div>
+  <div class="version">12.06.26 V0.03</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -84,7 +84,7 @@
     var clockInTime = 0;
     var weekStart = 0;
     var days = {};
-    var punches = {}; // date -> [{in, out}]
+    var punches = {};
     var timerInterval = null;
     var breakTimer = null;
     var lunchTimer = null;
@@ -138,19 +138,27 @@
 
     function calcTotals() {
       var todayKey = new Date().toISOString().slice(0,10);
-      var todayMs = (days[todayKey] || 0);
-      if (clockedIn && new Date(clockInTime).toISOString().slice(0,10) === todayKey) {
-        todayMs += Date.now() - clockInTime;
+      var todayMs = days[todayKey] || 0;
+      if (clockedIn) {
+        var inKey = new Date(clockInTime).toISOString().slice(0,10);
+        if (inKey === todayKey) todayMs += Date.now() - clockInTime;
       }
       var todayHrs = Math.max(0, hoursFromMs(todayMs) - 0.5);
       document.getElementById("today-hours").textContent = todayHrs.toFixed(2) + " hours";
 
       var weekMs = 0;
+      var weekDays = 0;
       for (var d in days) {
-        if (new Date(d).getTime() >= weekStart) weekMs += days[d];
+        var dayStart = new Date(d + "T00:00:00").getTime();
+        if (dayStart >= weekStart || d >= new Date(weekStart).toISOString().slice(0,10)) {
+          weekMs += days[d];
+          weekDays++;
+        }
       }
-      if (clockedIn && clockInTime >= weekStart) weekMs += Date.now() - clockInTime;
-      var weekHrs = Math.max(0, hoursFromMs(weekMs) - 0.5);
+      if (clockedIn && clockInTime >= weekStart) {
+        weekMs += Date.now() - clockInTime;
+      }
+      var weekHrs = Math.max(0, hoursFromMs(weekMs) - (weekDays * 0.5));
       document.getElementById("week-hours").textContent = weekHrs.toFixed(2) + " hours";
     }
 
