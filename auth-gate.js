@@ -1,6 +1,7 @@
 // Bid Day Live subscription gate
 // Protects pages so only logged-in users with active or trialing subscription can access.
 // Admins (by role, email, or known UID) bypass the subscription check and get full access.
+// Approved drivers are also allowed (until Stripe webhook writes subscriptionStatus).
 // Landing page (index.html), login.html, and profile.html stay open.
 
 (function() {
@@ -71,6 +72,16 @@
     return false;
   }
 
+  function isAllowedSubscriber(profile) {
+    if (!profile) return false;
+    var status = (profile.subscriptionStatus || "").toLowerCase();
+    if (status === "active" || status === "trialing") return true;
+    // Temporary: approved drivers are allowed until Stripe webhook syncs status
+    var badge = (profile.badgeStatus || "").toLowerCase();
+    if (badge === "approved") return true;
+    return false;
+  }
+
   function checkAccess() {
     var app;
     try { app = firebase.app(); } catch (e) {
@@ -93,8 +104,7 @@
         if (isAdminUser(user, p)) {
           return;
         }
-        var status = p.subscriptionStatus || "";
-        if (status === "active" || status === "trialing") {
+        if (isAllowedSubscriber(p)) {
           return;
         }
         showGate("This page is available to subscribers and 7-day trial users only.", true);
