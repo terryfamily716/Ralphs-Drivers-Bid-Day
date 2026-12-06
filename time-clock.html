@@ -93,7 +93,7 @@
     <p id="week-hours">0.00 hours</p>
     <p id="week-pay">Gross: $0.00</p>
     <p id="holiday-note" style="font-size:15px;color:#facc15;margin-top:6px;"></p>
-    <p style="font-size:14px;color:#888;margin-top:8px;">30-minute lunch deducted automatically each day • Gross only</p>
+    <p style="font-size:14px;color:#888;margin-top:8px;">30-minute lunch deducted automatically each day • Gross only • Today resets after 9 hrs off</p>
     <button class="big-btn pdf-btn" id="pdf-btn">Download Weekly PDF</button>
   </div>
 
@@ -107,7 +107,7 @@
     <div id="log-list" style="font-size:15px;line-height:1.6;"></div>
   </div>
 
-  <div class="version">12.06.26 V0.07</div>
+  <div class="version">12.06.26 V0.08</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -138,6 +138,7 @@
     var timerInterval = null;
     var breakTimer = null;
     var lunchTimer = null;
+    var NINE_HOURS = 9 * 3600000;
 
     function pad(n) { return n < 10 ? "0" + n : n; }
     function formatTime(ms) {
@@ -148,6 +149,17 @@
     }
     function hoursFromMs(ms) { return Math.round((ms / 3600000) * 100) / 100; }
     function money(n) { return "$" + (Math.round(n * 100) / 100).toFixed(2); }
+
+    function getLastClockOut() {
+      var last = 0;
+      for (var date in punches) {
+        var list = punches[date] || [];
+        list.forEach(function(p) {
+          if (p.out && p.out > last) last = p.out;
+        });
+      }
+      return last;
+    }
 
     function isPremiumTime(ts) {
       var d = new Date(ts);
@@ -368,6 +380,11 @@
       if (!myUid) return;
       var todayKey = new Date().toISOString().slice(0,10);
       if (!clockedIn) {
+        var lastOut = getLastClockOut();
+        if (lastOut && (Date.now() - lastOut) >= NINE_HOURS) {
+          // New duty day after 9+ hours off — clear today accumulator so Today starts fresh
+          days[todayKey] = 0;
+        }
         clockedIn = true;
         clockInTime = Date.now();
         if (!punches[todayKey]) punches[todayKey] = [];
