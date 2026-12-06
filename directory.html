@@ -49,7 +49,7 @@
   <div class="member-list" id="online-list">Loading...</div>
   <div class="section-label offline">Offline</div>
   <div class="member-list" id="offline-list">Loading...</div>
-  <div class="version">11.30.26 V0.07</div>
+  <div class="version">12.05.26 V0.08</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -202,7 +202,7 @@
       info.appendChild(seen);
       var btn = document.createElement("button");
       btn.className = "dm-btn";
-      btn.textContent = "Message";
+      btn.textContent = "DM Chat";
       btn.addEventListener("click", function(e) {
         e.stopPropagation();
         var fullName = encodeURIComponent((m.firstName + " " + m.lastName).trim());
@@ -214,7 +214,7 @@
       return card;
     }
 
-    var APP_VERSION = "11.30.26 V0.07";
+    var APP_VERSION = "12.05.26 V0.08";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
