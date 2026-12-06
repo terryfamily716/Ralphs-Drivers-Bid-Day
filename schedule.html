@@ -74,7 +74,7 @@
     </div>
   </div>
 
-  <div class="version">12.05.26 V0.29</div>
+  <div class="version">12.05.26 V0.30</div>
   <input type="file" id="file-input" accept="image/*">
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -163,13 +163,15 @@
       var reader = new FileReader();
       reader.onload = function(e) {
         var dataUrl = e.target.result;
-        scheduleRefs[currentWeek].set({ image: dataUrl, updated: firebase.database.ServerValue.TIMESTAMP })
+        var targetPath = "bid-day-schedule/" + currentWeek;
+        statusEl.textContent = "Uploading to " + (currentWeek === "current" ? "Current Week" : "Next Week") + "...";
+        scheduleRefs[currentWeek].set({ image: dataUrl, updated: firebase.database.ServerValue.TIMESTAMP, week: currentWeek })
           .then(function() {
-            statusEl.textContent = "Posted! Everyone can see it now.";
+            statusEl.textContent = "Posted to " + (currentWeek === "current" ? "Current Week" : "Next Week") + "!";
             showViewer(dataUrl);
           })
           .catch(function(err) {
-            statusEl.textContent = "Upload failed: " + (err.message || err);
+            statusEl.textContent = "Upload failed for " + currentWeek + ": " + (err.message || err) + " — check Firebase rules for bid-day-schedule/" + currentWeek;
           });
       };
       reader.readAsDataURL(file);
@@ -223,7 +225,7 @@
 
     setWeek("current");
 
-    var APP_VERSION = "12.05.26 V0.29";
+    var APP_VERSION = "12.05.26 V0.30";
     var stored = localStorage.getItem("bidday_schedule_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_schedule_version", APP_VERSION);
