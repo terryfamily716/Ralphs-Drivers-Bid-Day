@@ -38,7 +38,7 @@
 
   <div class="timers">
     <button class="timer-btn" id="break-btn">15-Min Break</button>
-    <button class="timer-btn" id="lunch-btn">15-Min Lunch</button>
+    <button class="timer-btn" id="lunch-btn">30-Min Lunch</button>
   </div>
 
   <div class="clock-section">
@@ -56,7 +56,12 @@
     <p style="font-size:14px;color:#888;margin-top:8px;">30-minute lunch deducted automatically each day</p>
   </div>
 
-  <div class="version">12.05.26 V0.01</div>
+  <div class="totals" id="daily-log" style="margin-top:0;">
+    <h3>Daily Clock In / Out</h3>
+    <div id="log-list" style="font-size:15px;line-height:1.6;"></div>
+  </div>
+
+  <div class="version">12.06.26 V0.02</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -79,6 +84,7 @@
     var clockInTime = 0;
     var weekStart = 0;
     var days = {};
+    var punches = {}; // date -> [{in, out}]
     var timerInterval = null;
     var breakTimer = null;
     var lunchTimer = null;
@@ -102,6 +108,32 @@
         document.getElementById("running").textContent = "0:00";
       }
       calcTotals();
+      renderLog();
+    }
+
+    function formatClock(ts) {
+      if (!ts) return "--";
+      var d = new Date(ts);
+      var h = d.getHours() % 12 || 12;
+      var m = d.getMinutes();
+      return h + ":" + pad(m) + " " + (d.getHours() >= 12 ? "PM" : "AM");
+    }
+
+    function renderLog() {
+      var el = document.getElementById("log-list");
+      if (!el) return;
+      var keys = Object.keys(punches).sort().reverse();
+      if (!keys.length) { el.innerHTML = "<div style='color:#888'>No punches yet</div>"; return; }
+      var html = "";
+      keys.forEach(function(date) {
+        var list = punches[date] || [];
+        html += "<div style='margin-bottom:8px;'><strong>" + date + "</strong><br>";
+        list.forEach(function(p) {
+          html += "In: " + formatClock(p.in) + " &nbsp; Out: " + formatClock(p.out) + "<br>";
+        });
+        html += "</div>";
+      });
+      el.innerHTML = html;
     }
 
     function calcTotals() {
@@ -128,7 +160,7 @@
         clockedIn: clockedIn,
         clockInTime: clockInTime,
         weekStart: weekStart,
-        days: days
+        days: days, punches: punches
       });
     }
 
@@ -139,7 +171,7 @@
         clockedIn = !!v.clockedIn;
         clockInTime = v.clockInTime || 0;
         weekStart = v.weekStart || Date.now();
-        days = v.days || {};
+        days = v.days || {}; punches = v.punches || {};
         updateDisplay();
         if (clockedIn) startTick();
       });
@@ -152,20 +184,26 @@
 
     document.getElementById("clock-btn").addEventListener("click", function() {
       if (!myUid) return;
+      var todayKey = new Date().toISOString().slice(0,10);
       if (!clockedIn) {
         clockedIn = true;
         clockInTime = Date.now();
+        if (!punches[todayKey]) punches[todayKey] = [];
+        punches[todayKey].push({ in: clockInTime, out: null });
         startTick();
       } else {
-        var todayKey = new Date().toISOString().slice(0,10);
         var worked = Date.now() - clockInTime;
         days[todayKey] = (days[todayKey] || 0) + worked;
+        if (punches[todayKey] && punches[todayKey].length) {
+          punches[todayKey][punches[todayKey].length - 1].out = Date.now();
+        }
         clockedIn = false;
         clockInTime = 0;
         if (timerInterval) clearInterval(timerInterval);
       }
       save();
       updateDisplay();
+      renderLog();
     });
 
     document.getElementById("new-week-btn").addEventListener("click", function() {
@@ -207,7 +245,7 @@
       startTimer("break-btn", "15-Min Break", 15);
     });
     document.getElementById("lunch-btn").addEventListener("click", function() {
-      startTimer("lunch-btn", "15-Min Lunch", 15);
+      startTimer("lunch-btn", "30-Min Lunch", 30);
     });
 
     auth.onAuthStateChanged(function(user) {
