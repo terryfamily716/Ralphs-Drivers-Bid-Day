@@ -28,9 +28,10 @@
     .totals { padding: 16px; background: #0d0d0d; margin: 16px; border-radius: 12px; border: 2px solid #333; }
     .totals h3 { color: #FFD700; margin-bottom: 10px; }
     .totals p { font-size: 18px; margin: 6px 0; }
-    .rates { padding: 12px 16px; background: #0d0d0d; border-bottom: 1px solid #333; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    .rates { padding: 12px 16px; background: #0d0d0d; border-bottom: 1px solid #333; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center; }
     .rates label { display: flex; align-items: center; gap: 6px; font-size: 15px; }
-    .rates input { width: 80px; padding: 6px; border-radius: 6px; border: 1px solid #555; background: #1a1a1a; color: #fff; font-size: 16px; }
+    .rates input, .rates select { width: 90px; padding: 6px; border-radius: 6px; border: 1px solid #555; background: #1a1a1a; color: #fff; font-size: 16px; }
+    .rates select { width: 180px; }
     .extra-day { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 12px 0 16px; font-size: 18px; font-weight: 700; color: #facc15; }
     .extra-day input[type="checkbox"] { width: 28px; height: 28px; accent-color: #facc15; cursor: pointer; }
     .extra-day label { cursor: pointer; }
@@ -52,6 +53,18 @@
   <div class="rates">
     <label>Base Rate $ <input type="number" id="base-rate" step="0.01" value="38.17"></label>
     <label>Premium +$ <input type="number" id="premium-rate" step="0.01" value="7.00"></label>
+    <label>Holiday <select id="holiday-select">
+      <option value="">None</option>
+      <option value="New Year's Day">New Year's Day</option>
+      <option value="Martin Luther King Jr. Day">MLK Day</option>
+      <option value="Presidents' Day">Presidents' Day</option>
+      <option value="Memorial Day">Memorial Day</option>
+      <option value="Independence Day">Independence Day</option>
+      <option value="Labor Day">Labor Day</option>
+      <option value="Thanksgiving Day">Thanksgiving</option>
+      <option value="Christmas Day">Christmas Day</option>
+      <option value="New Year's Eve">New Year's Eve</option>
+    </select></label>
   </div>
 
   <div class="clock-section">
@@ -72,6 +85,7 @@
     <h3 style="margin-top:12px;">This Week</h3>
     <p id="week-hours">0.00 hours</p>
     <p id="week-pay">Gross: $0.00</p>
+    <p id="holiday-note" style="font-size:15px;color:#facc15;margin-top:6px;"></p>
     <p style="font-size:14px;color:#888;margin-top:8px;">30-minute lunch deducted automatically each day • Gross only</p>
     <button class="big-btn pdf-btn" id="pdf-btn">Download Weekly PDF</button>
   </div>
@@ -86,7 +100,7 @@
     <div id="log-list" style="font-size:15px;line-height:1.6;"></div>
   </div>
 
-  <div class="version">12.06.26 V0.05</div>
+  <div class="version">12.06.26 V0.06</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -113,6 +127,7 @@
     var punches = {};
     var baseRate = 38.17;
     var premiumRate = 7;
+    var selectedHoliday = "";
     var timerInterval = null;
     var breakTimer = null;
     var lunchTimer = null;
@@ -200,6 +215,7 @@
       }
       baseRate = parseFloat(document.getElementById("base-rate").value) || 38.17;
       premiumRate = parseFloat(document.getElementById("premium-rate").value) || 7;
+      selectedHoliday = document.getElementById("holiday-select").value || "";
       calcTotals();
       renderLog();
       renderBreakdown();
@@ -271,8 +287,17 @@
           weekPay += pay.total;
         }
       });
-      document.getElementById("week-hours").textContent = weekHrs.toFixed(2) + " hours";
+
+      var holidayPay = 0;
+      var note = "";
+      if (selectedHoliday) {
+        holidayPay = 8 * baseRate;
+        weekPay += holidayPay;
+        note = selectedHoliday + " +8 hrs = " + money(holidayPay);
+      }
+      document.getElementById("week-hours").textContent = weekHrs.toFixed(2) + " hours" + (selectedHoliday ? " + 8 holiday" : "");
       document.getElementById("week-pay").textContent = "Gross: " + money(weekPay);
+      document.getElementById("holiday-note").textContent = note;
     }
 
     function save() {
@@ -284,7 +309,8 @@
         days: days,
         punches: punches,
         baseRate: baseRate,
-        premiumRate: premiumRate
+        premiumRate: premiumRate,
+        selectedHoliday: selectedHoliday
       });
     }
 
@@ -299,8 +325,10 @@
         punches = v.punches || {};
         baseRate = v.baseRate || 38.17;
         premiumRate = v.premiumRate || 7;
+        selectedHoliday = v.selectedHoliday || "";
         document.getElementById("base-rate").value = baseRate;
         document.getElementById("premium-rate").value = premiumRate;
+        document.getElementById("holiday-select").value = selectedHoliday;
         updateDisplay();
         if (clockedIn) startTick();
       });
@@ -338,6 +366,8 @@
       if (!confirm("Start a new week? This will close the current week totals.")) return;
       weekStart = Date.now();
       days = {};
+      selectedHoliday = "";
+      document.getElementById("holiday-select").value = "";
       if (clockedIn) {
         clockedIn = false;
         clockInTime = 0;
@@ -349,6 +379,11 @@
 
     document.getElementById("base-rate").addEventListener("change", save);
     document.getElementById("premium-rate").addEventListener("change", save);
+    document.getElementById("holiday-select").addEventListener("change", function() {
+      selectedHoliday = this.value;
+      save();
+      updateDisplay();
+    });
 
     function startTimer(btnId, label, minutes) {
       var btn = document.getElementById(btnId);
@@ -399,6 +434,13 @@
           weekPay += pay.total;
         }
       });
+      if (selectedHoliday) {
+        var holPay = 8 * baseRate;
+        doc.text(selectedHoliday + " (Holiday): 8.00 hrs  Gross " + money(holPay), 20, y);
+        y += 8;
+        weekPay += holPay;
+        weekHrs += 8;
+      }
       y += 5;
       doc.setFontSize(14);
       doc.text("Week Total: " + weekHrs.toFixed(2) + " hrs   Gross " + money(weekPay), 20, y);
