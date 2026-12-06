@@ -24,9 +24,15 @@
     .clock-in { background: #22c55e; color: #fff; }
     .clock-out { background: #ef4444; color: #fff; }
     .new-week { background: #3b82f6; color: #fff; }
+    .pdf-btn { background: #f59e0b; color: #fff; margin-top: 12px; }
     .totals { padding: 16px; background: #0d0d0d; margin: 16px; border-radius: 12px; border: 2px solid #333; }
     .totals h3 { color: #FFD700; margin-bottom: 10px; }
     .totals p { font-size: 18px; margin: 6px 0; }
+    .rates { padding: 12px 16px; background: #0d0d0d; border-bottom: 1px solid #333; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    .rates label { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+    .rates input { width: 80px; padding: 6px; border-radius: 6px; border: 1px solid #555; background: #1a1a1a; color: #fff; font-size: 16px; }
+    .extra-day { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 8px 0; font-size: 16px; }
+    .day-row { font-size: 15px; margin: 8px 0; padding: 8px; background: #111; border-radius: 8px; border-left: 4px solid #4ade80; }
     .version { color: #FFD700; font-size: 12px; text-align: center; padding: 8px; }
   </style>
 </head>
@@ -41,9 +47,18 @@
     <button class="timer-btn" id="lunch-btn">30-Min Lunch</button>
   </div>
 
+  <div class="rates">
+    <label>Base Rate $ <input type="number" id="base-rate" step="0.01" value="38.17"></label>
+    <label>Premium +$ <input type="number" id="premium-rate" step="0.01" value="7.00"></label>
+  </div>
+
   <div class="clock-section">
     <div class="status" id="status">Clocked Out</div>
     <div class="running" id="running">0:00</div>
+    <div class="extra-day">
+      <input type="checkbox" id="extra-day">
+      <label for="extra-day">Extra Day (all hours at 1.5x)</label>
+    </div>
     <button class="big-btn clock-in" id="clock-btn">Clock In</button>
     <button class="big-btn new-week" id="new-week-btn">Start New Week</button>
   </div>
@@ -51,9 +66,17 @@
   <div class="totals">
     <h3>Today</h3>
     <p id="today-hours">0.00 hours</p>
+    <p id="today-pay">Gross: $0.00</p>
     <h3 style="margin-top:12px;">This Week</h3>
     <p id="week-hours">0.00 hours</p>
-    <p style="font-size:14px;color:#888;margin-top:8px;">30-minute lunch deducted automatically each day</p>
+    <p id="week-pay">Gross: $0.00</p>
+    <p style="font-size:14px;color:#888;margin-top:8px;">30-minute lunch deducted automatically each day • Gross only</p>
+    <button class="big-btn pdf-btn" id="pdf-btn">Download Weekly PDF</button>
+  </div>
+
+  <div class="totals" id="daily-breakdown">
+    <h3>Daily Breakdown</h3>
+    <div id="breakdown-list"></div>
   </div>
 
   <div class="totals" id="daily-log" style="margin-top:0;">
@@ -61,11 +84,12 @@
     <div id="log-list" style="font-size:15px;line-height:1.6;"></div>
   </div>
 
-  <div class="version">12.06.26 V0.03</div>
+  <div class="version">12.06.26 V0.04</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script>
     var firebaseConfig = {
       apiKey: "AIzaSyDVSN_ZqKIkzlTbFgOkCrze8F6zIHuFho4",
@@ -85,6 +109,8 @@
     var weekStart = 0;
     var days = {};
     var punches = {};
+    var baseRate = 38.17;
+    var premiumRate = 7;
     var timerInterval = null;
     var breakTimer = null;
     var lunchTimer = null;
@@ -97,6 +123,69 @@
       return h + ":" + pad(m);
     }
     function hoursFromMs(ms) { return Math.round((ms / 3600000) * 100) / 100; }
+    function money(n) { return "$" + (Math.round(n * 100) / 100).toFixed(2); }
+
+    function isPremiumTime(ts) {
+      var d = new Date(ts);
+      var day = d.getDay();
+      var h = d.getHours();
+      if (day === 6 && h >= 18) return true;
+      if (day === 0 && h < 18) return true;
+      return false;
+    }
+
+    function getDayHours(dateKey) {
+      var ms = days[dateKey] || 0;
+      if (clockedIn) {
+        var inKey = new Date(clockInTime).toISOString().slice(0,10);
+        if (inKey === dateKey) ms += Date.now() - clockInTime;
+      }
+      var hrs = hoursFromMs(ms);
+      return Math.max(0, hrs - (hrs > 0 ? 0.5 : 0));
+    }
+
+    function isExtraDay(dateKey) {
+      var list = punches[dateKey] || [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].extraDay) return true;
+      }
+      if (clockedIn && new Date(clockInTime).toISOString().slice(0,10) === dateKey) {
+        return document.getElementById("extra-day").checked;
+      }
+      return false;
+    }
+
+    function calcDayPay(dateKey) {
+      var hrs = getDayHours(dateKey);
+      if (hrs <= 0) return { hrs: 0, straight: 0, ot: 0, premium: 0, total: 0, extra: false };
+      var extra = isExtraDay(dateKey);
+      var rate = baseRate;
+      var otRate = baseRate * 1.5;
+      var straightHrs = 0, otHrs = 0, premHrs = 0;
+      if (extra) {
+        otHrs = hrs;
+      } else {
+        straightHrs = Math.min(hrs, 8);
+        otHrs = Math.max(0, hrs - 8);
+      }
+      var list = punches[dateKey] || [];
+      var premMs = 0;
+      var totalMs = 0;
+      list.forEach(function(p) {
+        var start = p.in;
+        var end = p.out || (clockedIn && new Date(clockInTime).toISOString().slice(0,10) === dateKey ? Date.now() : start);
+        if (end > start) {
+          totalMs += end - start;
+          if (isPremiumTime(start) || isPremiumTime(end)) premMs += end - start;
+        }
+      });
+      if (totalMs > 0) premHrs = hrs * (premMs / totalMs);
+      var straightPay = straightHrs * rate;
+      var otPay = otHrs * otRate;
+      var premPay = premHrs * premiumRate;
+      var total = straightPay + otPay + premPay;
+      return { hrs: hrs, straight: straightPay, ot: otPay, premium: premPay, total: total, extra: extra };
+    }
 
     function updateDisplay() {
       document.getElementById("status").textContent = clockedIn ? "Clocked In" : "Clocked Out";
@@ -107,8 +196,11 @@
       } else {
         document.getElementById("running").textContent = "0:00";
       }
+      baseRate = parseFloat(document.getElementById("base-rate").value) || 38.17;
+      premiumRate = parseFloat(document.getElementById("premium-rate").value) || 7;
       calcTotals();
       renderLog();
+      renderBreakdown();
     }
 
     function formatClock(ts) {
@@ -129,37 +221,56 @@
         var list = punches[date] || [];
         html += "<div style='margin-bottom:8px;'><strong>" + date + "</strong><br>";
         list.forEach(function(p) {
-          html += "In: " + formatClock(p.in) + " &nbsp; Out: " + formatClock(p.out) + "<br>";
+          var extra = p.extraDay ? " (Extra Day)" : "";
+          html += "In: " + formatClock(p.in) + " &nbsp; Out: " + formatClock(p.out) + extra + "<br>";
         });
         html += "</div>";
       });
       el.innerHTML = html;
     }
 
+    function renderBreakdown() {
+      var el = document.getElementById("breakdown-list");
+      if (!el) return;
+      var keys = Object.keys(days).concat(clockedIn ? [new Date().toISOString().slice(0,10)] : []).filter(function(v,i,a){return a.indexOf(v)===i;}).sort().reverse();
+      if (!keys.length) { el.innerHTML = "<div style='color:#888'>No days yet</div>"; return; }
+      var html = "";
+      keys.forEach(function(date) {
+        var pay = calcDayPay(date);
+        if (pay.hrs <= 0) return;
+        html += "<div class='day-row'>";
+        html += "<strong>" + date + "</strong> &nbsp; " + pay.hrs.toFixed(2) + " hrs";
+        if (pay.extra) html += " &nbsp; <span style='color:#facc15'>EXTRA DAY</span>";
+        html += "<br>Straight: " + money(pay.straight) + " &nbsp; OT: " + money(pay.ot) + " &nbsp; Prem: " + money(pay.premium);
+        html += "<br><strong>Day Gross: " + money(pay.total) + "</strong>";
+        html += "</div>";
+      });
+      el.innerHTML = html || "<div style='color:#888'>No pay data yet</div>";
+    }
+
     function calcTotals() {
       var todayKey = new Date().toISOString().slice(0,10);
-      var todayMs = days[todayKey] || 0;
+      var todayPay = calcDayPay(todayKey);
+      document.getElementById("today-hours").textContent = todayPay.hrs.toFixed(2) + " hours";
+      document.getElementById("today-pay").textContent = "Gross: " + money(todayPay.total);
+
+      var weekHrs = 0;
+      var weekPay = 0;
+      var allKeys = Object.keys(days);
       if (clockedIn) {
         var inKey = new Date(clockInTime).toISOString().slice(0,10);
-        if (inKey === todayKey) todayMs += Date.now() - clockInTime;
+        if (allKeys.indexOf(inKey) === -1) allKeys.push(inKey);
       }
-      var todayHrs = Math.max(0, hoursFromMs(todayMs) - 0.5);
-      document.getElementById("today-hours").textContent = todayHrs.toFixed(2) + " hours";
-
-      var weekMs = 0;
-      var weekDays = 0;
-      for (var d in days) {
+      allKeys.forEach(function(d) {
         var dayStart = new Date(d + "T00:00:00").getTime();
         if (dayStart >= weekStart || d >= new Date(weekStart).toISOString().slice(0,10)) {
-          weekMs += days[d];
-          weekDays++;
+          var pay = calcDayPay(d);
+          weekHrs += pay.hrs;
+          weekPay += pay.total;
         }
-      }
-      if (clockedIn && clockInTime >= weekStart) {
-        weekMs += Date.now() - clockInTime;
-      }
-      var weekHrs = Math.max(0, hoursFromMs(weekMs) - (weekDays * 0.5));
+      });
       document.getElementById("week-hours").textContent = weekHrs.toFixed(2) + " hours";
+      document.getElementById("week-pay").textContent = "Gross: " + money(weekPay);
     }
 
     function save() {
@@ -168,7 +279,10 @@
         clockedIn: clockedIn,
         clockInTime: clockInTime,
         weekStart: weekStart,
-        days: days, punches: punches
+        days: days,
+        punches: punches,
+        baseRate: baseRate,
+        premiumRate: premiumRate
       });
     }
 
@@ -179,7 +293,12 @@
         clockedIn = !!v.clockedIn;
         clockInTime = v.clockInTime || 0;
         weekStart = v.weekStart || Date.now();
-        days = v.days || {}; punches = v.punches || {};
+        days = v.days || {};
+        punches = v.punches || {};
+        baseRate = v.baseRate || 38.17;
+        premiumRate = v.premiumRate || 7;
+        document.getElementById("base-rate").value = baseRate;
+        document.getElementById("premium-rate").value = premiumRate;
         updateDisplay();
         if (clockedIn) startTick();
       });
@@ -197,7 +316,7 @@
         clockedIn = true;
         clockInTime = Date.now();
         if (!punches[todayKey]) punches[todayKey] = [];
-        punches[todayKey].push({ in: clockInTime, out: null });
+        punches[todayKey].push({ in: clockInTime, out: null, extraDay: document.getElementById("extra-day").checked });
         startTick();
       } else {
         var worked = Date.now() - clockInTime;
@@ -211,7 +330,6 @@
       }
       save();
       updateDisplay();
-      renderLog();
     });
 
     document.getElementById("new-week-btn").addEventListener("click", function() {
@@ -226,6 +344,9 @@
       save();
       updateDisplay();
     });
+
+    document.getElementById("base-rate").addEventListener("change", save);
+    document.getElementById("premium-rate").addEventListener("change", save);
 
     function startTimer(btnId, label, minutes) {
       var btn = document.getElementById(btnId);
@@ -254,6 +375,32 @@
     });
     document.getElementById("lunch-btn").addEventListener("click", function() {
       startTimer("lunch-btn", "30-Min Lunch", 30);
+    });
+
+    document.getElementById("pdf-btn").addEventListener("click", function() {
+      var jsPDF = window.jspdf.jsPDF;
+      var doc = new jsPDF();
+      doc.setFontSize(18);
+      doc.text("Weekly Time Clock Summary - Gross", 20, 20);
+      doc.setFontSize(12);
+      var y = 35;
+      doc.text("Base Rate: " + money(baseRate) + "  Premium: +" + money(premiumRate), 20, y);
+      y += 10;
+      var weekHrs = 0, weekPay = 0;
+      var keys = Object.keys(days).sort();
+      keys.forEach(function(d) {
+        var pay = calcDayPay(d);
+        if (pay.hrs > 0) {
+          doc.text(d + ": " + pay.hrs.toFixed(2) + " hrs  Gross " + money(pay.total) + (pay.extra ? " (Extra)" : ""), 20, y);
+          y += 8;
+          weekHrs += pay.hrs;
+          weekPay += pay.total;
+        }
+      });
+      y += 5;
+      doc.setFontSize(14);
+      doc.text("Week Total: " + weekHrs.toFixed(2) + " hrs   Gross " + money(weekPay), 20, y);
+      doc.save("weekly-timeclock-" + new Date().toISOString().slice(0,10) + ".pdf");
     });
 
     auth.onAuthStateChanged(function(user) {
