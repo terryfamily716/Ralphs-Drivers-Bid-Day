@@ -31,7 +31,7 @@
     if (document.getElementById("bidday-user-bar")) return document.getElementById("bidday-user-bar");
     var bar = document.createElement("div");
     bar.id = "bidday-user-bar";
-    bar.innerHTML = '<span class="ub-dot"></span><span class="ub-name" id="ub-name"></span><span class="ub-badge ub-member" id="ub-member" style="display:none">MEMBER</span><span class="ub-badge ub-role" id="ub-role"></span><span class="ub-id" id="ub-id"></span><span class="ub-offline" id="ub-offline" style="display:none">Offline</span>';
+    bar.innerHTML = '<span class="ub-dot"></span><span class="ub-name" id="ub-name"></span><span class="ub-badge ub-member" id="ub-member" style="display:none">Subscriber</span><span class="ub-badge ub-role" id="ub-role"></span><span class="ub-id" id="ub-id"></span><span class="ub-offline" id="ub-offline" style="display:none">Offline</span>';
     document.body.insertBefore(bar, document.body.firstChild);
     return bar;
   }
@@ -48,13 +48,21 @@
     }).catch(function() { done(id); });
   }
 
+  function isSubscriber(profile) {
+    if (!profile) return false;
+    var status = (profile.subscriptionStatus || "").toLowerCase();
+    if (status === "active" || status === "trialing") return true;
+    var badge = (profile.badgeStatus || "").toLowerCase();
+    if (badge === "approved") return true;
+    return false;
+  }
+
   function render(profile, online) {
     var bar = makeBar();
     bar.style.display = "flex";
     document.getElementById("ub-name").textContent = ((profile.firstName || "") + " " + (profile.lastName || "")).trim() || "Driver";
     var member = document.getElementById("ub-member");
-    var sub = profile.subscriptionStatus || "";
-    member.style.display = (sub === "active" || sub === "trialing") ? "inline-block" : "none";
+    member.style.display = isSubscriber(profile) ? "inline-block" : "none";
     var role = document.getElementById("ub-role");
     role.textContent = profile.role || "driver";
     document.getElementById("ub-id").textContent = profile.badgeId ? ("#" + profile.badgeId) : "";
