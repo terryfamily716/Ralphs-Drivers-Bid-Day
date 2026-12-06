@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Time Clock - Bid Day Live</title>
+  <script src="auth-gate.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
+    .header { background: #0d0d0d; border-bottom: 3px solid #4ade80; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+    .header h1 { font-size: 20px; font-weight: 800; }
+    .header a { color: #60a5fa; text-decoration: none; font-size: 16px; font-weight: 600; }
+    .timers { display: flex; gap: 10px; padding: 12px 16px; background: #0d0d0d; border-bottom: 1px solid #333; }
+    .timer-btn { flex: 1; padding: 14px; background: #1a1a1a; border: 2px solid #facc15; border-radius: 10px; color: #facc15; font-size: 16px; font-weight: 700; cursor: pointer; text-align: center; }
+    .timer-btn.running { background: #166534; border-color: #4ade80; color: #4ade80; }
+    .clock-section { padding: 20px 16px; text-align: center; }
+    .running { font-size: 42px; font-weight: 800; color: #FFD700; margin: 10px 0; }
+    .status { font-size: 18px; color: #4ade80; margin-bottom: 16px; }
+    .big-btn { width: 100%; max-width: 320px; padding: 18px; margin: 8px auto; border: none; border-radius: 12px; font-size: 20px; font-weight: 700; cursor: pointer; display: block; }
+    .clock-in { background: #22c55e; color: #fff; }
+    .clock-out { background: #ef4444; color: #fff; }
+    .new-week { background: #3b82f6; color: #fff; }
+    .totals { padding: 16px; background: #0d0d0d; margin: 16px; border-radius: 12px; border: 2px solid #333; }
+    .totals h3 { color: #FFD700; margin-bottom: 10px; }
+    .totals p { font-size: 18px; margin: 6px 0; }
+    .version { color: #FFD700; font-size: 12px; text-align: center; padding: 8px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Time Clock</h1>
+    <a href="index.html">&larr; Back</a>
+  </div>
+
+  <div class="timers">
+    <button class="timer-btn" id="break-btn">15-Min Break</button>
+    <button class="timer-btn" id="lunch-btn">15-Min Lunch</button>
+  </div>
+
+  <div class="clock-section">
+    <div class="status" id="status">Clocked Out</div>
+    <div class="running" id="running">0:00</div>
+    <button class="big-btn clock-in" id="clock-btn">Clock In</button>
+    <button class="big-btn new-week" id="new-week-btn">Start New Week</button>
+  </div>
+
+  <div class="totals">
+    <h3>Today</h3>
+    <p id="today-hours">0.00 hours</p>
+    <h3 style="margin-top:12px;">This Week</h3>
+    <p id="week-hours">0.00 hours</p>
+    <p style="font-size:14px;color:#888;margin-top:8px;">30-minute lunch deducted automatically each day</p>
+  </div>
+
+  <div class="version">12.05.26 V0.01</div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script>
+    var firebaseConfig = {
+      apiKey: "AIzaSyDVSN_ZqKIkzlTbFgOkCrze8F6zIHuFho4",
+      authDomain: "bid-day-chat.firebaseapp.com",
+      databaseURL: "https://bid-day-chat-default-rtdb.firebaseio.com",
+      projectId: "bid-day-chat",
+      storageBucket: "bid-day-chat.firebasestorage.app",
+      messagingSenderId: "484760625011",
+      appId: "1:484760625011:web:5423a150cc158e8692af06"
+    };
+    try { firebase.initializeApp(firebaseConfig); } catch(e) {}
+    var auth = firebase.auth();
+    var db = firebase.database();
+    var myUid = null;
+    var clockedIn = false;
+    var clockInTime = 0;
+    var weekStart = 0;
+    var days = {};
+    var timerInterval = null;
+    var breakTimer = null;
+    var lunchTimer = null;
+
+    function pad(n) { return n < 10 ? "0" + n : n; }
+    function formatTime(ms) {
+      var s = Math.floor(ms / 1000);
+      var h = Math.floor(s / 3600);
+      var m = Math.floor((s % 3600) / 60);
+      return h + ":" + pad(m);
+    }
+    function hoursFromMs(ms) { return Math.round((ms / 3600000) * 100) / 100; }
+
+    function updateDisplay() {
+      document.getElementById("status").textContent = clockedIn ? "Clocked In" : "Clocked Out";
+      document.getElementById("clock-btn").textContent = clockedIn ? "Clock Out" : "Clock In";
+      document.getElementById("clock-btn").className = "big-btn " + (clockedIn ? "clock-out" : "clock-in");
+      if (clockedIn) {
+        document.getElementById("running").textContent = formatTime(Date.now() - clockInTime);
+      } else {
+        document.getElementById("running").textContent = "0:00";
+      }
+      calcTotals();
+    }
+
+    function calcTotals() {
+      var todayKey = new Date().toISOString().slice(0,10);
+      var todayMs = (days[todayKey] || 0);
+      if (clockedIn && new Date(clockInTime).toISOString().slice(0,10) === todayKey) {
+        todayMs += Date.now() - clockInTime;
+      }
+      var todayHrs = Math.max(0, hoursFromMs(todayMs) - 0.5);
+      document.getElementById("today-hours").textContent = todayHrs.toFixed(2) + " hours";
+
+      var weekMs = 0;
+      for (var d in days) {
+        if (new Date(d).getTime() >= weekStart) weekMs += days[d];
+      }
+      if (clockedIn && clockInTime >= weekStart) weekMs += Date.now() - clockInTime;
+      var weekHrs = Math.max(0, hoursFromMs(weekMs) - 0.5);
+      document.getElementById("week-hours").textContent = weekHrs.toFixed(2) + " hours";
+    }
+
+    function save() {
+      if (!myUid) return;
+      db.ref("timeclock/" + myUid).set({
+        clockedIn: clockedIn,
+        clockInTime: clockInTime,
+        weekStart: weekStart,
+        days: days
+      });
+    }
+
+    function load() {
+      if (!myUid) return;
+      db.ref("timeclock/" + myUid).once("value").then(function(snap) {
+        var v = snap.val() || {};
+        clockedIn = !!v.clockedIn;
+        clockInTime = v.clockInTime || 0;
+        weekStart = v.weekStart || Date.now();
+        days = v.days || {};
+        updateDisplay();
+        if (clockedIn) startTick();
+      });
+    }
+
+    function startTick() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(updateDisplay, 1000);
+    }
+
+    document.getElementById("clock-btn").addEventListener("click", function() {
+      if (!myUid) return;
+      if (!clockedIn) {
+        clockedIn = true;
+        clockInTime = Date.now();
+        startTick();
+      } else {
+        var todayKey = new Date().toISOString().slice(0,10);
+        var worked = Date.now() - clockInTime;
+        days[todayKey] = (days[todayKey] || 0) + worked;
+        clockedIn = false;
+        clockInTime = 0;
+        if (timerInterval) clearInterval(timerInterval);
+      }
+      save();
+      updateDisplay();
+    });
+
+    document.getElementById("new-week-btn").addEventListener("click", function() {
+      if (!confirm("Start a new week? This will close the current week totals.")) return;
+      weekStart = Date.now();
+      days = {};
+      if (clockedIn) {
+        clockedIn = false;
+        clockInTime = 0;
+        if (timerInterval) clearInterval(timerInterval);
+      }
+      save();
+      updateDisplay();
+    });
+
+    function startTimer(btnId, label, minutes) {
+      var btn = document.getElementById(btnId);
+      var end = Date.now() + minutes * 60000;
+      btn.classList.add("running");
+      if (btnId === "break-btn" && breakTimer) clearInterval(breakTimer);
+      if (btnId === "lunch-btn" && lunchTimer) clearInterval(lunchTimer);
+      var iv = setInterval(function() {
+        var left = end - Date.now();
+        if (left <= 0) {
+          clearInterval(iv);
+          btn.textContent = label + " Done";
+          btn.classList.remove("running");
+          setTimeout(function() { btn.textContent = label; }, 3000);
+          return;
+        }
+        var m = Math.floor(left / 60000);
+        var s = Math.floor((left % 60000) / 1000);
+        btn.textContent = label + " " + m + ":" + pad(s);
+      }, 500);
+      if (btnId === "break-btn") breakTimer = iv; else lunchTimer = iv;
+    }
+
+    document.getElementById("break-btn").addEventListener("click", function() {
+      startTimer("break-btn", "15-Min Break", 15);
+    });
+    document.getElementById("lunch-btn").addEventListener("click", function() {
+      startTimer("lunch-btn", "15-Min Lunch", 15);
+    });
+
+    auth.onAuthStateChanged(function(user) {
+      if (user) {
+        myUid = user.uid;
+        load();
+      }
+    });
+  </script>
+</body>
+</html>
