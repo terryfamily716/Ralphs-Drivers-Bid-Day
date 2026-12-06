@@ -32,9 +32,12 @@
     .rates label { display: flex; align-items: center; gap: 6px; font-size: 15px; }
     .rates input, .rates select { width: 90px; padding: 6px; border-radius: 6px; border: 1px solid #555; background: #1a1a1a; color: #fff; font-size: 16px; }
     .rates select { width: 180px; }
-    .extra-day { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 12px 0 16px; font-size: 18px; font-weight: 700; color: #facc15; }
-    .extra-day input[type="checkbox"] { width: 28px; height: 28px; accent-color: #facc15; cursor: pointer; }
-    .extra-day label { cursor: pointer; }
+    .extra-day, .holiday-double { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 0; font-size: 18px; font-weight: 700; }
+    .extra-day { color: #facc15; }
+    .holiday-double { color: #f87171; }
+    .extra-day input[type="checkbox"], .holiday-double input[type="checkbox"] { width: 28px; height: 28px; accent-color: #facc15; cursor: pointer; }
+    .holiday-double input[type="checkbox"] { accent-color: #f87171; }
+    .extra-day label, .holiday-double label { cursor: pointer; }
     .day-row { font-size: 15px; margin: 8px 0; padding: 8px; background: #111; border-radius: 8px; border-left: 4px solid #4ade80; }
     .version { color: #FFD700; font-size: 12px; text-align: center; padding: 8px; }
   </style>
@@ -74,6 +77,10 @@
       <input type="checkbox" id="extra-day">
       <label for="extra-day">Extra Day (all hours at 1.5x)</label>
     </div>
+    <div class="holiday-double">
+      <input type="checkbox" id="holiday-double">
+      <label for="holiday-double">Holiday Worked (all hours at 2x)</label>
+    </div>
     <button class="big-btn clock-in" id="clock-btn">Clock In</button>
     <button class="big-btn new-week" id="new-week-btn">Start New Week</button>
   </div>
@@ -100,7 +107,7 @@
     <div id="log-list" style="font-size:15px;line-height:1.6;"></div>
   </div>
 
-  <div class="version">12.06.26 V0.06</div>
+  <div class="version">12.06.26 V0.07</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -172,14 +179,29 @@
       return false;
     }
 
+    function isHolidayDouble(dateKey) {
+      var list = punches[dateKey] || [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].holidayDouble) return true;
+      }
+      if (clockedIn && new Date(clockInTime).toISOString().slice(0,10) === dateKey) {
+        return document.getElementById("holiday-double").checked;
+      }
+      return false;
+    }
+
     function calcDayPay(dateKey) {
       var hrs = getDayHours(dateKey);
-      if (hrs <= 0) return { hrs: 0, straight: 0, ot: 0, premium: 0, total: 0, extra: false };
+      if (hrs <= 0) return { hrs: 0, straight: 0, ot: 0, premium: 0, total: 0, extra: false, holidayDouble: false };
       var extra = isExtraDay(dateKey);
+      var holidayDouble = isHolidayDouble(dateKey);
       var rate = baseRate;
       var otRate = baseRate * 1.5;
-      var straightHrs = 0, otHrs = 0, premHrs = 0;
-      if (extra) {
+      var doubleRate = baseRate * 2;
+      var straightHrs = 0, otHrs = 0, doubleHrs = 0, premHrs = 0;
+      if (holidayDouble) {
+        doubleHrs = hrs;
+      } else if (extra) {
         otHrs = hrs;
       } else {
         straightHrs = Math.min(hrs, 8);
@@ -199,9 +221,10 @@
       if (totalMs > 0) premHrs = hrs * (premMs / totalMs);
       var straightPay = straightHrs * rate;
       var otPay = otHrs * otRate;
+      var doublePay = doubleHrs * doubleRate;
       var premPay = premHrs * premiumRate;
-      var total = straightPay + otPay + premPay;
-      return { hrs: hrs, straight: straightPay, ot: otPay, premium: premPay, total: total, extra: extra };
+      var total = straightPay + otPay + doublePay + premPay;
+      return { hrs: hrs, straight: straightPay, ot: otPay, premium: premPay, total: total, extra: extra, holidayDouble: holidayDouble };
     }
 
     function updateDisplay() {
@@ -240,7 +263,8 @@
         html += "<div style='margin-bottom:8px;'><strong>" + date + "</strong><br>";
         list.forEach(function(p) {
           var extra = p.extraDay ? " (Extra Day)" : "";
-          html += "In: " + formatClock(p.in) + " &nbsp; Out: " + formatClock(p.out) + extra + "<br>";
+          var hol = p.holidayDouble ? " (Holiday 2x)" : "";
+          html += "In: " + formatClock(p.in) + " &nbsp; Out: " + formatClock(p.out) + extra + hol + "<br>";
         });
         html += "</div>";
       });
@@ -258,7 +282,8 @@
         if (pay.hrs <= 0) return;
         html += "<div class='day-row'>";
         html += "<strong>" + date + "</strong> &nbsp; " + pay.hrs.toFixed(2) + " hrs";
-        if (pay.extra) html += " &nbsp; <span style='color:#facc15'>EXTRA DAY</span>";
+        if (pay.holidayDouble) html += " &nbsp; <span style='color:#f87171'>HOLIDAY 2x</span>";
+        else if (pay.extra) html += " &nbsp; <span style='color:#facc15'>EXTRA DAY</span>";
         html += "<br>Straight: " + money(pay.straight) + " &nbsp; OT: " + money(pay.ot) + " &nbsp; Prem: " + money(pay.premium);
         html += "<br><strong>Day Gross: " + money(pay.total) + "</strong>";
         html += "</div>";
@@ -346,7 +371,12 @@
         clockedIn = true;
         clockInTime = Date.now();
         if (!punches[todayKey]) punches[todayKey] = [];
-        punches[todayKey].push({ in: clockInTime, out: null, extraDay: document.getElementById("extra-day").checked });
+        punches[todayKey].push({
+          in: clockInTime,
+          out: null,
+          extraDay: document.getElementById("extra-day").checked,
+          holidayDouble: document.getElementById("holiday-double").checked
+        });
         startTick();
       } else {
         var worked = Date.now() - clockInTime;
@@ -428,7 +458,8 @@
       keys.forEach(function(d) {
         var pay = calcDayPay(d);
         if (pay.hrs > 0) {
-          doc.text(d + ": " + pay.hrs.toFixed(2) + " hrs  Gross " + money(pay.total) + (pay.extra ? " (Extra)" : ""), 20, y);
+          var tag = pay.holidayDouble ? " (Holiday 2x)" : (pay.extra ? " (Extra)" : "");
+          doc.text(d + ": " + pay.hrs.toFixed(2) + " hrs  Gross " + money(pay.total) + tag, 20, y);
           y += 8;
           weekHrs += pay.hrs;
           weekPay += pay.total;
@@ -436,7 +467,7 @@
       });
       if (selectedHoliday) {
         var holPay = 8 * baseRate;
-        doc.text(selectedHoliday + " (Holiday): 8.00 hrs  Gross " + money(holPay), 20, y);
+        doc.text(selectedHoliday + " (Holiday Pay): 8.00 hrs  Gross " + money(holPay), 20, y);
         y += 8;
         weekPay += holPay;
         weekHrs += 8;
