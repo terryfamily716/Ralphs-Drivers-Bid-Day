@@ -14,10 +14,13 @@
     .header { background: #0d0d0d; border-bottom: 3px solid #ef4444; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
     .header h1 { font-size: clamp(18px, 4vw, 24px); font-weight: 800; }
     .header a { color: #60a5fa; text-decoration: none; font-size: 16px; font-weight: 600; }
-    .week-banner { background: #0d0d0d; border-bottom: 2px solid #ef4444; padding: 12px 16px; text-align: center; }
-    .week-banner h2 { font-size: clamp(16px, 4vw, 22px); color: #FFD700; margin-bottom: 4px; }
-    .week-banner p { color: #4ade80; font-size: 14px; }
-    .upload-area { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; text-align: center; }
+    .week-tabs { display: flex; background: #0d0d0d; border-bottom: 2px solid #333; }
+    .week-tab { flex: 1; text-align: center; padding: 14px; font-size: 16px; font-weight: 700; cursor: pointer; background: #0d0d0d; color: #888; border: none; }
+    .week-tab.active { color: #FFD700; border-bottom: 3px solid #FFD700; background: #1a1a1a; }
+    .week-banner { background: #0d0d0d; border-bottom: 2px solid #ef4444; padding: 10px 16px; text-align: center; }
+    .week-banner h2 { font-size: clamp(16px, 4vw, 22px); color: #FFD700; }
+    .upload-area { display: none; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; text-align: center; }
+    .upload-area.active { display: flex; }
     .upload-box { border: 3px dashed #4ade80; border-radius: 16px; padding: 40px 24px; max-width: 480px; width: 100%; background: #0d0d0d; }
     .upload-box h2 { font-size: clamp(20px, 5vw, 28px); margin-bottom: 8px; color: #4ade80; }
     .upload-box p { color: #aaa; font-size: 15px; margin-bottom: 16px; }
@@ -40,15 +43,19 @@
     <a href="index.html">&larr; Back to Bid Day Live</a>
   </div>
 
-  <div class="week-banner">
-    <h2>Riverside Weekly Master Driver Schedule</h2>
-    <p>Week of 11/30/26</p>
+  <div class="week-tabs">
+    <button class="week-tab active" data-week="current">Current Week</button>
+    <button class="week-tab" data-week="next">Next Week</button>
   </div>
 
-  <div class="upload-area" id="upload-area">
+  <div class="week-banner">
+    <h2 id="banner-title">Current Week</h2>
+  </div>
+
+  <div class="upload-area active" id="upload-area">
     <div class="upload-box">
       <h2>Post the Schedule</h2>
-      <p>Only the admin needs to upload the photo once.<br>After that, every driver will see it here.</p>
+      <p>Upload the photo for <strong id="upload-label">Current Week</strong>.<br>Drivers will see it here.</p>
       <button type="button" id="upload-btn">Upload Schedule Photo</button>
       <div class="status" id="status"></div>
     </div>
@@ -67,7 +74,7 @@
     </div>
   </div>
 
-  <div class="version">11.29.26 V0.28</div>
+  <div class="version">12.05.26 V0.29</div>
   <input type="file" id="file-input" accept="image/*">
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -84,7 +91,12 @@
     };
     try { firebase.initializeApp(firebaseConfig); } catch(e) {}
     var db = firebase.database();
-    var scheduleRef = db.ref("bid-day-schedule/current");
+
+    var currentWeek = "current";
+    var scheduleRefs = {
+      current: db.ref("bid-day-schedule/current"),
+      next: db.ref("bid-day-schedule/next")
+    };
 
     var uploadArea = document.getElementById("upload-area");
     var viewer = document.getElementById("viewer");
@@ -94,11 +106,26 @@
     var img = document.getElementById("schedule-img");
     var statusEl = document.getElementById("status");
     var zoomLevelEl = document.getElementById("zoom-level");
+    var bannerTitle = document.getElementById("banner-title");
+    var uploadLabel = document.getElementById("upload-label");
     var scale = 1;
+
+    function setWeek(week) {
+      currentWeek = week;
+      document.querySelectorAll(".week-tab").forEach(function(t) {
+        t.classList.toggle("active", t.getAttribute("data-week") === week);
+      });
+      var label = week === "current" ? "Current Week" : "Next Week";
+      bannerTitle.textContent = label;
+      uploadLabel.textContent = label;
+      scale = 1;
+      applyZoom();
+      loadWeek(week);
+    }
 
     function showViewer(src) {
       img.src = src;
-      uploadArea.style.display = "none";
+      uploadArea.classList.remove("active");
       viewer.classList.add("active");
       scale = 1;
       applyZoom();
@@ -106,16 +133,24 @@
 
     function showUpload(msg) {
       viewer.classList.remove("active");
-      uploadArea.style.display = "flex";
+      uploadArea.classList.add("active");
       statusEl.textContent = msg || "";
     }
 
-    scheduleRef.on("value", function(snap) {
-      if (snap.exists() && snap.val().image) {
-        showViewer(snap.val().image);
-      } else {
-        showUpload("No schedule posted yet. Upload the photo above.");
-      }
+    function loadWeek(week) {
+      scheduleRefs[week].once("value").then(function(snap) {
+        if (snap.exists() && snap.val().image) {
+          showViewer(snap.val().image);
+        } else {
+          showUpload("No schedule posted yet for " + (week === "current" ? "Current Week" : "Next Week") + ".");
+        }
+      });
+    }
+
+    document.querySelectorAll(".week-tab").forEach(function(tab) {
+      tab.addEventListener("click", function() {
+        setWeek(this.getAttribute("data-week"));
+      });
     });
 
     uploadBtn.addEventListener("click", function() { fileInput.click(); });
@@ -128,7 +163,7 @@
       var reader = new FileReader();
       reader.onload = function(e) {
         var dataUrl = e.target.result;
-        scheduleRef.set({ image: dataUrl, updated: firebase.database.ServerValue.TIMESTAMP })
+        scheduleRefs[currentWeek].set({ image: dataUrl, updated: firebase.database.ServerValue.TIMESTAMP })
           .then(function() {
             statusEl.textContent = "Posted! Everyone can see it now.";
             showViewer(dataUrl);
@@ -178,7 +213,17 @@
       }
     }, { passive: false });
 
-    var APP_VERSION = "11.29.26 V0.28";
+    // Live updates for whichever week is active
+    scheduleRefs.current.on("value", function(snap) {
+      if (currentWeek === "current" && snap.exists() && snap.val().image) showViewer(snap.val().image);
+    });
+    scheduleRefs.next.on("value", function(snap) {
+      if (currentWeek === "next" && snap.exists() && snap.val().image) showViewer(snap.val().image);
+    });
+
+    setWeek("current");
+
+    var APP_VERSION = "12.05.26 V0.29";
     var stored = localStorage.getItem("bidday_schedule_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_schedule_version", APP_VERSION);
