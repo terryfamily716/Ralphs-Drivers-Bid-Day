@@ -63,7 +63,7 @@
     <input class="search" id="search" type="text" placeholder="Search tractor or trailer...">
   </div>
   <div class="feed" id="feed"></div>
-  <div class="version">12.06.26 V0.12</div>
+  <div class="version">12.06.26 V0.13</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -115,7 +115,7 @@
 
     function updateStats() {
       var total = allDvirs.length;
-      var clean = allDvirs.filter(function(d) { return !d.outOfService; }).length;
+      var clean = allDvirs.filter(function(d) { return !(d.outOfService || d.status === "OOS"); }).length;
       var oos = total - clean;
       document.getElementById("total").textContent = total;
       document.getElementById("clean").textContent = clean;
@@ -125,9 +125,10 @@
     function render() {
       var feed = document.getElementById("feed");
       var filtered = allDvirs.filter(function(d) {
-        if (currentFilter === "pre" && d.inspectionType !== "pre") return false;
-        if (currentFilter === "post" && d.inspectionType !== "post") return false;
-        if (currentFilter === "oos" && !d.outOfService) return false;
+        var insp = d.inspectionType || d.type || "";
+        if (currentFilter === "pre" && insp !== "pre") return false;
+        if (currentFilter === "post" && insp !== "post") return false;
+        if (currentFilter === "oos" && !(d.outOfService || d.status === "OOS")) return false;
         if (searchTerm) {
           var hay = ((d.tractor || "") + " " + (d.trailer || "")).toLowerCase();
           if (hay.indexOf(searchTerm) === -1) return false;
@@ -141,15 +142,19 @@
       var html = "";
       filtered.forEach(function(d) {
         var dateStr = d.timestamp ? new Date(d.timestamp).toLocaleString() : "Unknown";
-        var type = d.inspectionType === "pre" ? "Pre-Trip" : "Post-Trip";
-        var badgeClass = d.outOfService ? "oos" : "clean";
-        var badgeText = d.outOfService ? "OUT OF SERVICE" : "CLEAN";
-        var cardClass = d.outOfService ? "card oos" : "card";
+        var inspType = d.inspectionType || d.type || "";
+        var type = inspType === "pre" ? "Pre-Trip" : "Post-Trip";
+        var isOOS = d.outOfService || d.status === "OOS";
+        var badgeClass = isOOS ? "oos" : "clean";
+        var badgeText = isOOS ? "OUT OF SERVICE" : "CLEAN";
+        var cardClass = isOOS ? "card oos" : "card";
+        var driverName = d.driverName || ((d.firstName || "") + " " + (d.lastName || "")).trim() || "Unknown";
+        var odo = d.odometer || d.beginningOdometer || d.endingOdometer || "N/A";
         html += "<div class='" + cardClass + "'>";
-        html += "<div class='card-header'><div class='driver'>" + (d.driverName || "Unknown") + "</div><span class='status-badge " + badgeClass + "'>" + badgeText + "</span></div>";
+        html += "<div class='card-header'><div class='driver'>" + driverName + "</div><span class='status-badge " + badgeClass + "'>" + badgeText + "</span></div>";
         html += "<div class='meta'>" + type + " &bull; " + dateStr + "</div>";
-        html += "<div class='meta'>Tractor: <span class='unit' onclick='showHistory(\"tractor\",\"" + (d.tractor || "") + "\")'>" + (d.tractor || "N/A") + "</span> &bull; Trailer: <span class='unit' onclick='showHistory(\"trailer\",\"" + (d.trailer || "") + "\")'>" + (d.trailer || "N/A") + "</span> &bull; Odo: " + (d.odometer || "N/A") + "</div>";
-        if (d.outOfService) {
+        html += "<div class='meta'>Tractor: <span class='unit' onclick='showHistory(\"tractor\",\"" + (d.tractor || "") + "\")'>" + (d.tractor || "N/A") + "</span> &bull; Trailer: <span class='unit' onclick='showHistory(\"trailer\",\"" + (d.trailer || "") + "\")'>" + (d.trailer || "N/A") + "</span> &bull; Odo: " + odo + "</div>";
+        if (isOOS) {
           html += "<div class='actions'><button class='btn shop' onclick='flagShop(\"" + d.id + "\")'>Send to Shop</button></div>";
         } else {
           html += "<div class='actions'>";
@@ -192,7 +197,8 @@
       var msg = type.toUpperCase() + " " + number + " History (" + history.length + " inspections):\n\n";
       history.forEach(function(d) {
         var ds = d.timestamp ? new Date(d.timestamp).toLocaleDateString() : "?";
-        msg += ds + " - " + (d.inspectionType === "pre" ? "Pre" : "Post") + " - " + (d.outOfService ? "OOS" : "Clean") + " - " + (d.driverName || "?") + "\n";
+        var dn = d.driverName || ((d.firstName || "") + " " + (d.lastName || "")).trim() || "?";
+        msg += ds + " - " + ((d.inspectionType || d.type) === "pre" ? "Pre" : "Post") + " - " + ((d.outOfService || d.status === "OOS") ? "OOS" : "Clean") + " - " + dn + "\n";
       });
       alert(msg);
     }
