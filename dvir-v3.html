@@ -142,6 +142,7 @@
           <label style="font-size:12px;color:#ccc;display:block;margin-bottom:4px;">Your saved signature</label>
           <img id="sigPreview" class="sig-preview" alt="Saved signature">
           <label class="confirm-sig"><input type="checkbox" id="confirmSig"> Confirm this is my signature for this DVIR</label>
+          <button type="button" class="clear-btn" onclick="changeSignature()" style="margin-top:6px;">Change Signature</button>
         </div>
       </div>
       <div class="sig-line">Driver Signature</div>
@@ -151,7 +152,7 @@
   </div>
   <button class="pdf-btn" onclick="generatePDF()">Download PDF & Submit to Board</button>
   <a class="back-link" href="index.html">&larr; Back to Bid Day Live</a>
-  <div class="footer">FMCSA requires retention of DVIRs for a minimum of 90 days (49 CFR 396.11). Data retained 90 days. Checklist per 49 CFR 396 Appendix G. 12.06.26 V0.21</div>
+  <div class="footer">FMCSA requires retention of DVIRs for a minimum of 90 days (49 CFR 396.11). Data retained 90 days. Checklist per 49 CFR 396 Appendix G. 12.06.26 V0.22</div>
   <script src="dvir-gate.js"></script>
   <script>
     var firebaseConfig = {
@@ -165,7 +166,7 @@
     };
     try { firebase.initializeApp(firebaseConfig); } catch (e) {}
     var db = firebase.database();
-    var APP_VERSION = "12.06.26 V0.21";
+    var APP_VERSION = "12.06.26 V0.22";
     var currentTab = "pre";
     var isOOS = false;
     var photos = [];
@@ -318,6 +319,20 @@
         canvas.addEventListener("touchend", end, {passive: false});
         canvas.addEventListener("touchcancel", end, {passive: false});
       }, 100);
+    }
+
+    function changeSignature() {
+      if (!confirm("Clear your saved signature and draw a new one?")) return;
+      var user = firebase.auth().currentUser;
+      if (user) {
+        db.ref("profiles/" + user.uid + "/signature").remove();
+      }
+      hasSavedSignature = false;
+      signatureDataUrl = null;
+      document.getElementById("sigPreviewContainer").style.display = "none";
+      document.getElementById("sigCanvasContainer").style.display = "block";
+      document.getElementById("confirmSig").checked = false;
+      initCanvas();
     }
 
     function clearSig() {
