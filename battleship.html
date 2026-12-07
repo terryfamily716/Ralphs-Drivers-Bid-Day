@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>Bid Day Live - Battleship</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,Helvetica,Arial,sans-serif;background:#1a1a1a;color:#fff;min-height:100vh;padding:12px}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.header h1{font-size:clamp(18px,4vw,24px);color:#facc15}
+.header a{color:#60a5fa;text-decoration:none;font-size:15px;font-weight:600}
+.card{background:#0d0d0d;border:2px solid #333;border-radius:12px;padding:16px;margin-bottom:14px;max-width:640px;margin-left:auto;margin-right:auto}
+.card h2{font-size:17px;margin-bottom:10px;color:#fff}
+input,button,select{width:100%;padding:12px;background:#1a1a1a;border:2px solid #333;border-radius:8px;color:#fff;font-size:15px;margin-bottom:10px}
+input:focus{outline:none;border-color:#facc15}
+button{background:#facc15;color:#000;font-weight:700;cursor:pointer;border:none}
+button:active{opacity:.85}
+button.secondary{background:#262626;color:#fff;border:2px solid #444}
+.msg{text-align:center;min-height:18px;font-size:13px;margin-top:6px}
+.msg.error{color:#f87171}
+.msg.ok{color:#4ade80}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;max-width:360px;margin:0 auto}
+.cell{aspect-ratio:1;background:#1a1a1a;border:1px solid #333;border-radius:3px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700}
+.cell:active{opacity:.7}
+.cell.ship{background:#3b82f6}
+.cell.hit{background:#ef4444;color:#fff}
+.cell.miss{background:#555;color:#888}
+.cell.sunk{background:#7f1d1d;color:#fff}
+.ships{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
+.ship-opt{padding:8px 12px;background:#262626;border:2px solid #444;border-radius:8px;font-size:12px;cursor:pointer}
+.ship-opt.active{border-color:#facc15;color:#facc15}
+.ship-opt.placed{opacity:.4;pointer-events:none}
+.turn-banner{text-align:center;padding:10px;border-radius:8px;font-weight:700;font-size:15px;margin-bottom:12px}
+.turn-banner.mine{background:#166534;color:#4ade80}
+.turn-banner.theirs{background:#7f1d1d;color:#f87171}
+.version{color:#FFD700;font-size:11px;text-align:center;margin-top:16px}
+@media(max-width:400px){.cell{font-size:8px}}
+</style>
+</head>
+<body>
+<div class="header"><h1>Battleship</h1><a href="index.html">&larr; Back</a></div>
+<div id="lobby" class="card">
+<h2>Create or Join a Game</h2>
+<input id="gameId" placeholder="Game ID (e.g. larry-vs-alejandro)">
+<button onclick="createGame()">Create Game</button>
+<button class="secondary" onclick="joinGame()">Join Game</button>
+<div class="msg" id="lobbyMsg"></div>
+</div>
+<div id="placement" class="card" style="display:none">
+<h2>Place Your Ships</h2>
+<p style="font-size:13px;color:#888;margin-bottom:10px">Tap a ship, then tap the grid to place. Tap again to rotate.</p>
+<div class="ships" id="shipList"></div>
+<div class="grid" id="placeGrid"></div>
+<button onclick="confirmPlacement()">Confirm Placement</button>
+<div class="msg" id="placeMsg"></div>
+</div>
+<div id="battle" class="card" style="display:none">
+<div class="turn-banner" id="turnBanner">Waiting...</div>
+<h2>Your Board</h2>
+<div class="grid" id="myGrid"></div>
+<h2 style="margin-top:14px">Opponent Board</h2>
+<div class="grid" id="oppGrid"></div>
+<div class="msg" id="battleMsg"></div>
+</div>
+<div class="version">12.07.26 V0.01</div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+var firebaseConfig={apiKey:"AIzaSyDVSN_ZqKIkzlTbFgOkCrze8F6zIHuFho4",authDomain:"bid-day-chat.firebaseapp.com",databaseURL:"https://bid-day-chat-default-rtdb.firebaseio.com",projectId:"bid-day-chat",storageBucket:"bid-day-chat.firebasestorage.app",messagingSenderId:"484760625011",appId:"1:484760625011:web:5423a150cc158e8692af06"};
+try{firebase.initializeApp(firebaseConfig);}catch(e){}</script>
+<script src="battleship.js"></script>
+</body>
+</html>
