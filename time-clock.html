@@ -107,7 +107,7 @@
     <div id="log-list" style="font-size:15px;line-height:1.6;"></div>
   </div>
 
-  <div class="version">12.06.26 V0.08</div>
+  <div class="version">12.07.26 V0.09</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -161,13 +161,52 @@
       return last;
     }
 
-    function isPremiumTime(ts) {
-      var d = new Date(ts);
-      var day = d.getDay();
-      var h = d.getHours();
-      if (day === 6 && h >= 18) return true;
-      if (day === 0 && h < 18) return true;
-      return false;
+    // Premium window: Saturday 18:00 to Sunday 18:00
+    function premiumOverlapMs(start, end) {
+      if (end <= start) return 0;
+      var premMs = 0;
+      var cur = start;
+      while (cur < end) {
+        var d = new Date(cur);
+        var day = d.getDay();
+        var hour = d.getHours();
+        var nextWindowStart = null;
+        var nextWindowEnd = null;
+        // Find next premium window that could overlap
+        if (day === 6 && hour >= 18) {
+          // Already in Sat premium
+          nextWindowStart = cur;
+          var sun6pm = new Date(d);
+          sun6pm.setDate(d.getDate() + 1);
+          sun6pm.setHours(18, 0, 0, 0);
+          nextWindowEnd = sun6pm.getTime();
+        } else if (day === 0 && hour < 18) {
+          // Already in Sun premium
+          nextWindowStart = cur;
+          var sun6pm2 = new Date(d);
+          sun6pm2.setHours(18, 0, 0, 0);
+          nextWindowEnd = sun6pm2.getTime();
+        } else {
+          // Advance to next Saturday 18:00
+          var nextSat = new Date(d);
+          var daysToSat = (6 - day + 7) % 7;
+          if (daysToSat === 0 && hour < 18) daysToSat = 7;
+          nextSat.setDate(d.getDate() + daysToSat);
+          nextSat.setHours(18, 0, 0, 0);
+          nextWindowStart = nextSat.getTime();
+          var nextSun = new Date(nextSat);
+          nextSun.setDate(nextSat.getDate() + 1);
+          nextSun.setHours(18, 0, 0, 0);
+          nextWindowEnd = nextSun.getTime();
+        }
+        if (nextWindowStart >= end) break;
+        var overlapStart = Math.max(cur, nextWindowStart);
+        var overlapEnd = Math.min(end, nextWindowEnd);
+        if (overlapEnd > overlapStart) premMs += overlapEnd - overlapStart;
+        cur = nextWindowEnd;
+        if (cur >= end) break;
+      }
+      return premMs;
     }
 
     function getDayHours(dateKey) {
@@ -227,7 +266,7 @@
         var end = p.out || (clockedIn && new Date(clockInTime).toISOString().slice(0,10) === dateKey ? Date.now() : start);
         if (end > start) {
           totalMs += end - start;
-          if (isPremiumTime(start) || isPremiumTime(end)) premMs += end - start;
+          premMs += premiumOverlapMs(start, end);
         }
       });
       if (totalMs > 0) premHrs = hrs * (premMs / totalMs);
@@ -351,6 +390,23 @@
       });
     }
 
+    function backfillMissingOuts() {
+      if (clockedIn) return;
+      var changed = false;
+      for (var dateKey in punches) {
+        var list = punches[dateKey] || [];
+        var dayMs = days[dateKey] || 0;
+        if (dayMs <= 0) continue;
+        list.forEach(function(p) {
+          if (p.out == null && p.in) {
+            p.out = p.in + dayMs;
+            changed = true;
+          }
+        });
+      }
+      if (changed) save();
+    }
+
     function load() {
       if (!myUid) return;
       db.ref("timeclock/" + myUid).once("value").then(function(snap) {
@@ -366,6 +422,7 @@
         document.getElementById("base-rate").value = baseRate;
         document.getElementById("premium-rate").value = premiumRate;
         document.getElementById("holiday-select").value = selectedHoliday;
+        backfillMissingOuts();
         updateDisplay();
         if (clockedIn) startTick();
       });
@@ -382,7 +439,6 @@
       if (!clockedIn) {
         var lastOut = getLastClockOut();
         if (lastOut && (Date.now() - lastOut) >= NINE_HOURS) {
-          // New duty day after 9+ hours off — clear today accumulator so Today starts fresh
           days[todayKey] = 0;
         }
         clockedIn = true;
