@@ -36,7 +36,7 @@
     .content { flex: 1; padding: 16px; overflow-y: auto; }
     .checklist { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; position: relative; }
     .checklist-item { flex: 1 1 calc(50% - 6px); min-width: 140px; display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #262626; border-radius: 8px; font-size: 14px; cursor: pointer; }
-    .check { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #262626; border-radius: 8px; font-size: 14px; cursor: pointer; }
+    .check { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; background: #4ade80; color: #0d0d0d; }
     .check.fail { background: #ef4444; color: #fff; }
     .status-indicator { display: flex; align-items: center; justify-content: center; padding: 16px; border-radius: 10px; font-size: 15px; font-weight: 700; margin-bottom: 20px; background: #4ade80; color: #0d0d0d; }
     .status-indicator.fail { background: #ef4444; color: #fff; }
@@ -50,7 +50,22 @@
     .photo-thumb .remove-btn { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; background: #ef4444; color: #fff; border: none; font-size: 12px; }
     .signatures { margin-bottom: 20px; }
     .sig-line { border-bottom: 1px solid #555; padding: 18px 0 6px; font-size: 12px; color: #888; }
-    .sig-canvas { border: 1px solid #444; background: #fff; width: 100%; height: 120px; touch-action: none; border-radius: 6px; }
+    .sig-canvas { 
+      border: 2px solid #4ade80; 
+      background: #fff; 
+      width: 100%; 
+      height: 140px; 
+      touch-action: none; 
+      -webkit-user-select: none; 
+      user-select: none; 
+      border-radius: 6px; 
+      display: block;
+    }
+    #sigCanvasContainer { 
+      touch-action: none; 
+      overscroll-behavior: contain; 
+      -webkit-overflow-scrolling: auto;
+    }
     .sig-preview { max-width: 100%; height: 80px; border: 1px solid #444; background: #fff; border-radius: 6px; }
     .confirm-sig { display: block; margin: 10px 0; font-size: 14px; color: #ccc; }
     .clear-btn { margin-top: 8px; padding: 8px 16px; background: #ef4444; color: #fff; border: none; border-radius: 6px; font-size: 13px; }
@@ -136,7 +151,7 @@
   </div>
   <button class="pdf-btn" onclick="generatePDF()">Download PDF & Submit to Board</button>
   <a class="back-link" href="index.html">&larr; Back to Bid Day Live</a>
-  <div class="footer">FMCSA requires retention of DVIRs for a minimum of 90 days (49 CFR 396.11). Data retained 90 days. Checklist per 49 CFR 396 Appendix G. 12.06.26 V0.20</div>
+  <div class="footer">FMCSA requires retention of DVIRs for a minimum of 90 days (49 CFR 396.11). Data retained 90 days. Checklist per 49 CFR 396 Appendix G. 12.06.26 V0.21</div>
   <script src="dvir-gate.js"></script>
   <script>
     var firebaseConfig = {
@@ -150,7 +165,7 @@
     };
     try { firebase.initializeApp(firebaseConfig); } catch (e) {}
     var db = firebase.database();
-    var APP_VERSION = "12.06.26 V0.20";
+    var APP_VERSION = "12.06.26 V0.21";
     var currentTab = "pre";
     var isOOS = false;
     var photos = [];
@@ -241,73 +256,68 @@
     }
 
     function initCanvas() {
+      var container = document.getElementById("sigCanvasContainer");
       canvas = document.getElementById("sigCanvas");
-      if (!canvas) return;
+      if (!canvas || !container) return;
+
+      container.addEventListener("touchstart", function(e) { e.preventDefault(); }, {passive: false});
+      container.addEventListener("touchmove", function(e) { e.preventDefault(); }, {passive: false});
+
       setTimeout(function() {
-        var w = canvas.offsetWidth || canvas.parentElement.offsetWidth || 300;
-        if (w < 50) w = 300;
+        var w = container.offsetWidth || 320;
+        if (w < 100) w = 320;
         canvas.width = w;
-        canvas.height = 120;
+        canvas.height = 140;
         ctx = canvas.getContext("2d");
-        ctx.strokeStyle = "#000";
-        ctx.lineWidth = 2.5;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 3;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
 
         function getPos(e) {
           var rect = canvas.getBoundingClientRect();
-          var clientX = e.touches ? e.touches[0].clientX : e.clientX;
-          var clientY = e.touches ? e.touches[0].clientY : e.clientY;
+          var clientX = (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX;
+          var clientY = (e.touches && e.touches[0]) ? e.touches[0].clientY : e.clientY;
           return {
-            x: (clientX - rect.left) * (canvas.width / rect.width),
-            y: (clientY - rect.top) * (canvas.height / rect.height)
+            x: Math.max(0, Math.min(canvas.width, (clientX - rect.left) * (canvas.width / rect.width))),
+            y: Math.max(0, Math.min(canvas.height, (clientY - rect.top) * (canvas.height / rect.height)))
           };
         }
 
-        var newCanvas = canvas.cloneNode(true);
-        canvas.parentNode.replaceChild(newCanvas, canvas);
-        canvas = newCanvas;
-        ctx = canvas.getContext("2d");
-        ctx.strokeStyle = "#000";
-        ctx.lineWidth = 2.5;
-        ctx.lineCap = "round";
-
-        canvas.addEventListener("mousedown", function(e) {
+        function start(e) {
           e.preventDefault();
+          e.stopPropagation();
           drawing = true;
           var p = getPos(e);
           ctx.beginPath();
           ctx.moveTo(p.x, p.y);
-        });
-        canvas.addEventListener("mousemove", function(e) {
-          if (!drawing) return;
+        }
+        function move(e) {
           e.preventDefault();
-          var p = getPos(e);
-          ctx.lineTo(p.x, p.y);
-          ctx.stroke();
-        });
-        canvas.addEventListener("mouseup", function() { drawing = false; });
-        canvas.addEventListener("mouseleave", function() { drawing = false; });
-
-        canvas.addEventListener("touchstart", function(e) {
-          e.preventDefault();
-          drawing = true;
-          var p = getPos(e);
-          ctx.beginPath();
-          ctx.moveTo(p.x, p.y);
-        }, {passive: false});
-        canvas.addEventListener("touchmove", function(e) {
-          e.preventDefault();
+          e.stopPropagation();
           if (!drawing) return;
           var p = getPos(e);
           ctx.lineTo(p.x, p.y);
           ctx.stroke();
-        }, {passive: false});
-        canvas.addEventListener("touchend", function(e) {
+        }
+        function end(e) {
           e.preventDefault();
+          e.stopPropagation();
           drawing = false;
-        }, {passive: false});
-      }, 50);
+        }
+
+        canvas.addEventListener("mousedown", start);
+        canvas.addEventListener("mousemove", move);
+        canvas.addEventListener("mouseup", end);
+        canvas.addEventListener("mouseleave", end);
+
+        canvas.addEventListener("touchstart", start, {passive: false});
+        canvas.addEventListener("touchmove", move, {passive: false});
+        canvas.addEventListener("touchend", end, {passive: false});
+        canvas.addEventListener("touchcancel", end, {passive: false});
+      }, 100);
     }
 
     function clearSig() {
@@ -417,7 +427,6 @@
       var filename = "DVIR_" + firstName + "_" + lastName + "_" + tractorNum + "_" + new Date().toISOString().slice(0,10) + ".pdf";
       doc.save(filename);
 
-      // Submit to board
       if (user) {
         var dvirData = {
           driverId: user.uid,
@@ -438,7 +447,6 @@
       }
     }
 
-    // Pre-fill name from profile
     firebase.auth().onAuthStateChanged(function(user) {
       if (user) {
         db.ref("profiles/" + user.uid).once("value").then(function(snap) {
@@ -450,7 +458,6 @@
       }
     });
 
-    // Gate acknowledgment unlocks checklist
     window.gateAcknowledged = false;
     document.addEventListener("gateAcknowledged", function() {
       window.gateAcknowledged = true;
