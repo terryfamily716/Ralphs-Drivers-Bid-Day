@@ -36,7 +36,7 @@
     .content { flex: 1; padding: 16px; overflow-y: auto; }
     .checklist { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; position: relative; }
     .checklist-item { flex: 1 1 calc(50% - 6px); min-width: 140px; display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #262626; border-radius: 8px; font-size: 14px; cursor: pointer; }
-    .check { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; background: #4ade80; color: #0d0d0d; }
+    .check { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #262626; border-radius: 8px; font-size: 14px; cursor: pointer; }
     .check.fail { background: #ef4444; color: #fff; }
     .status-indicator { display: flex; align-items: center; justify-content: center; padding: 16px; border-radius: 10px; font-size: 15px; font-weight: 700; margin-bottom: 20px; background: #4ade80; color: #0d0d0d; }
     .status-indicator.fail { background: #ef4444; color: #fff; }
@@ -136,7 +136,7 @@
   </div>
   <button class="pdf-btn" onclick="generatePDF()">Download PDF & Submit to Board</button>
   <a class="back-link" href="index.html">&larr; Back to Bid Day Live</a>
-  <div class="footer">FMCSA requires retention of DVIRs for a minimum of 90 days (49 CFR 396.11). Data retained 90 days. Checklist per 49 CFR 396 Appendix G. 12.06.26 V0.19</div>
+  <div class="footer">FMCSA requires retention of DVIRs for a minimum of 90 days (49 CFR 396.11). Data retained 90 days. Checklist per 49 CFR 396 Appendix G. 12.06.26 V0.20</div>
   <script src="dvir-gate.js"></script>
   <script>
     var firebaseConfig = {
@@ -150,7 +150,7 @@
     };
     try { firebase.initializeApp(firebaseConfig); } catch (e) {}
     var db = firebase.database();
-    var APP_VERSION = "12.06.26 V0.19";
+    var APP_VERSION = "12.06.26 V0.20";
     var currentTab = "pre";
     var isOOS = false;
     var photos = [];
@@ -242,28 +242,72 @@
 
     function initCanvas() {
       canvas = document.getElementById("sigCanvas");
-      ctx = canvas.getContext("2d");
-      canvas.width = canvas.offsetWidth;
-      canvas.height = 120;
-      ctx.strokeStyle = "#000";
-      ctx.lineWidth = 2;
-      ctx.lineCap = "round";
+      if (!canvas) return;
+      setTimeout(function() {
+        var w = canvas.offsetWidth || canvas.parentElement.offsetWidth || 300;
+        if (w < 50) w = 300;
+        canvas.width = w;
+        canvas.height = 120;
+        ctx = canvas.getContext("2d");
+        ctx.strokeStyle = "#000";
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
 
-      function getPos(e) {
-        var rect = canvas.getBoundingClientRect();
-        var x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
-        var y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
-        return {x: x, y: y};
-      }
+        function getPos(e) {
+          var rect = canvas.getBoundingClientRect();
+          var clientX = e.touches ? e.touches[0].clientX : e.clientX;
+          var clientY = e.touches ? e.touches[0].clientY : e.clientY;
+          return {
+            x: (clientX - rect.left) * (canvas.width / rect.width),
+            y: (clientY - rect.top) * (canvas.height / rect.height)
+          };
+        }
 
-      canvas.addEventListener("mousedown", function(e) { drawing = true; var p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
-      canvas.addEventListener("mousemove", function(e) { if (!drawing) return; var p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
-      canvas.addEventListener("mouseup", function() { drawing = false; });
-      canvas.addEventListener("mouseleave", function() { drawing = false; });
+        var newCanvas = canvas.cloneNode(true);
+        canvas.parentNode.replaceChild(newCanvas, canvas);
+        canvas = newCanvas;
+        ctx = canvas.getContext("2d");
+        ctx.strokeStyle = "#000";
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = "round";
 
-      canvas.addEventListener("touchstart", function(e) { e.preventDefault(); drawing = true; var p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
-      canvas.addEventListener("touchmove", function(e) { e.preventDefault(); if (!drawing) return; var p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
-      canvas.addEventListener("touchend", function() { drawing = false; });
+        canvas.addEventListener("mousedown", function(e) {
+          e.preventDefault();
+          drawing = true;
+          var p = getPos(e);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+        });
+        canvas.addEventListener("mousemove", function(e) {
+          if (!drawing) return;
+          e.preventDefault();
+          var p = getPos(e);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+        });
+        canvas.addEventListener("mouseup", function() { drawing = false; });
+        canvas.addEventListener("mouseleave", function() { drawing = false; });
+
+        canvas.addEventListener("touchstart", function(e) {
+          e.preventDefault();
+          drawing = true;
+          var p = getPos(e);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+        }, {passive: false});
+        canvas.addEventListener("touchmove", function(e) {
+          e.preventDefault();
+          if (!drawing) return;
+          var p = getPos(e);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+        }, {passive: false});
+        canvas.addEventListener("touchend", function(e) {
+          e.preventDefault();
+          drawing = false;
+        }, {passive: false});
+      }, 50);
     }
 
     function clearSig() {
@@ -302,133 +346,116 @@
       var trailerNum = document.getElementById("trailerNum").value || "";
       var beginningOdometer = document.getElementById("beginningOdometer").value || "";
       var endingOdometer = document.getElementById("endingOdometer").value || "";
-      var odometer = beginningOdometer; // backward compat
       var otherNotes = document.getElementById("otherNotes").value || "";
       if (!firstName || !lastName || !tractorNum || !beginningOdometer) {
-        alert("Please fill in first name, last name, tractor number, and beginning odometer.");
-        return;
-      }
-      if (!gateAcknowledged) {
-        alert("Please review and acknowledge the previous DVIR (or proceed if none) before submitting.");
+        alert("Please fill in all required fields (First Name, Last Name, Tractor Number, Beginning Odometer).");
         return;
       }
       if (hasSavedSignature && !document.getElementById("confirmSig").checked) {
-        alert("Please confirm your signature before generating the PDF.");
+        alert("Please confirm your saved signature.");
         return;
       }
-
-      var payload = {
-        driverName: (firstName + " " + lastName).trim(),
-        tractor: tractorNum,
-        trailer: trailerNum,
-        odometer: beginningOdometer, beginningOdometer: beginningOdometer, endingOdometer: endingOdometer,
-        inspectionType: currentTab,
-        outOfService: isOOS,
-        otherNotes: otherNotes,
-        timestamp: firebase.database.ServerValue.TIMESTAMP
-      };
-
-      db.ref("bid-day-dvirs").push(payload).then(function() {
-        console.log("Submitted to board");
-      }).catch(function(err) {
-        console.error("Board submit failed", err);
-      });
+      var sigToUse = hasSavedSignature ? signatureDataUrl : getCanvasData();
+      if (!sigToUse || sigToUse.length < 100) {
+        alert("Please draw your signature.");
+        return;
+      }
+      var user = firebase.auth().currentUser;
+      if (user && !hasSavedSignature) {
+        db.ref("profiles/" + user.uid + "/signature").set(sigToUse);
+        hasSavedSignature = true;
+        signatureDataUrl = sigToUse;
+      }
 
       var { jsPDF } = window.jspdf;
       var doc = new jsPDF();
       doc.setFontSize(16);
-      doc.text("DVIR - " + (currentTab === "pre" ? "Pre-Trip" : "Post-Trip"), 20, 20);
-      doc.setFontSize(11);
-      doc.text("Driver: " + firstName + " " + lastName, 20, 40);
-      doc.text("Company: Ralph's Grocery", 20, 48);
-      doc.text("Tractor: " + tractorNum, 20, 56);
-      doc.text("Trailer: " + trailerNum, 20, 64);
-      doc.text("Beginning Odo: " + beginningOdometer + (endingOdometer ? " | Ending: " + endingOdometer : ""), 20, 72);
-      doc.text("Inspection Type: " + (currentTab === "pre" ? "Pre-Trip" : "Post-Trip"), 20, 80);
-      doc.text("Date: " + new Date().toLocaleDateString(), 20, 88);
-      var y = 100;
-      doc.setFontSize(13);
-      doc.text("DOT Checklist (FMCSA 49 CFR 396 Appendix G):", 20, y);
-      y += 10;
+      doc.text("Driver Vehicle Inspection Report", 20, 20);
       doc.setFontSize(10);
+      doc.text("Driver: " + firstName + " " + lastName, 20, 30);
+      doc.text("Tractor: " + tractorNum + "  Trailer: " + (trailerNum || "N/A"), 20, 36);
+      doc.text("Beginning Odo: " + beginningOdometer + "  Ending Odo: " + (endingOdometer || "N/A"), 20, 42);
+      doc.text("Type: " + currentTab.toUpperCase() + "  Date: " + new Date().toLocaleString(), 20, 48);
+      doc.text("Status: " + (isOOS ? "OUT OF SERVICE" : "NO DEFECTS FOUND"), 20, 54);
+
+      var y = 64;
       document.querySelectorAll(".checklist-item").forEach(function(item) {
         var label = item.querySelector(".label").textContent;
-        var check = item.querySelector(".check");
-        var status = check.classList.contains("fail") ? "FAIL" : "PASS";
-        doc.text(label + ": " + status, 20, y);
-        y += 6;
+        var fail = item.querySelector(".check").classList.contains("fail");
+        doc.text((fail ? "X " : "OK ") + label, 20, y);
+        y += 5;
         if (y > 270) { doc.addPage(); y = 20; }
       });
-      y += 6;
+
       if (otherNotes) {
-        doc.text("Other Notes: " + otherNotes, 20, y);
+        y += 5;
+        doc.text("Notes: " + otherNotes, 20, y);
         y += 10;
       }
-      doc.text("Status: " + (isOOS ? "DEFECTS FOUND - OUT OF SERVICE" : "NO DEFECTS FOUND"), 20, y);
-      y += 14;
-      if (signatureDataUrl) {
-        doc.addImage(signatureDataUrl, "PNG", 20, y, 60, 20);
-        y += 24;
-        doc.text("Driver Signature (confirmed)", 20, y);
-        y += 12;
-      } else {
-        doc.text("Driver Signature: _______________________", 20, y); y += 10;
+
+      if (photos.length) {
+        y += 5;
+        doc.text("Body Damage Photos:", 20, y);
+        y += 5;
+        photos.forEach(function(p) {
+          if (y > 200) { doc.addPage(); y = 20; }
+          doc.addImage(p, "JPEG", 20, y, 80, 60);
+          y += 65;
+        });
       }
-      doc.text("Mechanic Signature: _______________________", 20, y); y += 10;
-      doc.text("Next Driver Acknowledgment: _______________________", 20, y); y += 14;
-      doc.setFontSize(9);
-      doc.setTextColor(100, 100, 100);
-      doc.text("FMCSA requires retention of DVIRs for a minimum of 90 days (49 CFR 396.11).", 20, y);
-      doc.save("DVIR-" + new Date().toISOString().slice(0,10) + ".pdf");
-      alert("DVIR submitted to Global Board and PDF downloaded.");
+
+      y += 10;
+      if (sigToUse) {
+        doc.text("Driver Signature:", 20, y);
+        doc.addImage(sigToUse, "PNG", 20, y + 2, 60, 30);
+        y += 35;
+      }
+
+      doc.setFontSize(8);
+      doc.text("FMCSA 49 CFR 396.11 - Retain 90 days minimum. Generated " + APP_VERSION, 20, 285);
+
+      var filename = "DVIR_" + firstName + "_" + lastName + "_" + tractorNum + "_" + new Date().toISOString().slice(0,10) + ".pdf";
+      doc.save(filename);
+
+      // Submit to board
+      if (user) {
+        var dvirData = {
+          driverId: user.uid,
+          firstName: firstName,
+          lastName: lastName,
+          tractor: tractorNum,
+          trailer: trailerNum,
+          beginningOdometer: beginningOdometer,
+          endingOdometer: endingOdometer,
+          type: currentTab,
+          status: isOOS ? "OOS" : "Clean",
+          notes: otherNotes,
+          timestamp: Date.now(),
+          signature: sigToUse
+        };
+        db.ref("bid-day-dvirs").push(dvirData);
+        alert("DVIR submitted to board and PDF downloaded.");
+      }
     }
 
-    // Default all green on load
-    setAllPass();
-
-    // Load signature once auth is ready
+    // Pre-fill name from profile
     firebase.auth().onAuthStateChanged(function(user) {
       if (user) {
-        loadSignature();
-        // Pre-populate name from profile
         db.ref("profiles/" + user.uid).once("value").then(function(snap) {
-          var p = snap.val();
-          if (p) {
-            if (p.firstName) document.getElementById("firstName").value = p.firstName;
-            if (p.lastName) document.getElementById("lastName").value = p.lastName;
-          }
-        }).catch(function() {});
+          var p = snap.val() || {};
+          if (p.firstName) document.getElementById("firstName").value = p.firstName;
+          if (p.lastName) document.getElementById("lastName").value = p.lastName;
+        });
+        loadSignature();
       }
     });
 
-    // Auto-fill beginning odometer on Post tab from latest pre-trip for same tractor
-    function tryAutofillBeginning() {
-      if (currentTab !== "post") return;
-      var tractor = document.getElementById("tractorNum").value.trim();
-      if (!tractor) return;
-      db.ref("bid-day-dvirs").orderByChild("tractor").equalTo(tractor).limitToLast(5).once("value").then(function(snap) {
-        var latestPre = null;
-        if (snap.exists()) {
-          snap.forEach(function(child) {
-            var d = child.val();
-            if (d.inspectionType === "pre" && d.beginningOdometer) {
-              latestPre = d.beginningOdometer;
-            }
-          });
-        }
-        if (latestPre) {
-          document.getElementById("beginningOdometer").value = latestPre;
-        }
-      }).catch(function() {});
-    }
-
-    // Hook into tab switch and tractor blur
-    var originalSwitchTab = switchTab;
-    switchTab = function(tab) {
-      originalSwitchTab(tab);
-      setTimeout(tryAutofillBeginning, 300);
-    };
-    document.getElementById("tractorNum").addEventListener("blur", tryAutofillBeginning);
+    // Gate acknowledgment unlocks checklist
+    window.gateAcknowledged = false;
+    document.addEventListener("gateAcknowledged", function() {
+      window.gateAcknowledged = true;
+      document.getElementById("checklist").classList.remove("checklist-lock");
+    });
   </script>
 </body>
 </html>
