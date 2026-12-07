@@ -18,6 +18,11 @@
     .ticker { display: inline-block; white-space: nowrap; animation: scroll 16s linear infinite; font-size: 34px; font-weight: 800; color: #ef4444; }
     .ticker span { margin: 0 80px; }
     @keyframes scroll { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+    .admin-date { display: none; text-align: center; padding: 10px 16px; background: #0d0d0d; border-bottom: 1px solid #333; }
+    .admin-date.show { display: block; }
+    .admin-date label { color: #facc15; font-weight: 600; margin-right: 8px; }
+    .admin-date input { padding: 6px; border-radius: 6px; border: 1px solid #555; background: #1a1a1a; color: #fff; font-size: 16px; }
+    .admin-date button { margin-left: 8px; padding: 6px 12px; background: #ef4444; color: #fff; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; }
     .form-section { background: #0d0d0d; border-bottom: 1px solid #333; padding: 16px; flex-shrink: 0; }
     .form-section h2 { font-size: 16px; color: #60a5fa; margin-bottom: 10px; }
     .form-section textarea { width: 100%; padding: 12px; background: #262626; border: 1px solid #444; border-radius: 6px; color: #fff; font-size: 14px; margin-bottom: 10px; }
@@ -50,6 +55,11 @@
   <div class="ticker-wrap">
     <div class="ticker" id="ticker"><span id="tickerText">DAYS INJURY FREE</span><span id="tickerText2">DAYS INJURY FREE</span></div>
   </div>
+  <div class="admin-date" id="adminDateBox">
+    <label>Set Injury Date:</label>
+    <input type="date" id="injuryDateInput">
+    <button type="button" id="saveInjuryDate">Save</button>
+  </div>
   <div class="form-section">
     <h2>Post a Safety Concern</h2>
     <textarea id="concernInput" rows="4" placeholder="Describe the safety concern..."></textarea>
@@ -68,20 +78,22 @@
   <div class="dots">
     <div class="dot active"></div>
   </div>
-  <div class="version">12.04.26 V0.06</div>
+  <div class="version">12.07.26 V0.07</div>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="user-bar.js"></script>
   <script>
 (function() {
-  var INJURY_DATE = new Date(2026, 9, 12); // October 12, 2026
+  var DEFAULT_INJURY_DATE = new Date(2026, 11, 5); // December 5, 2026
   var MS_PER_DAY = 86400000;
+  var currentInjuryDate = DEFAULT_INJURY_DATE;
+  var isAdmin = false;
 
   function daysInjuryFree() {
     var now = new Date();
-    var diff = now.getTime() - INJURY_DATE.getTime();
-    return Math.floor(diff / MS_PER_DAY);
+    var diff = now.getTime() - currentInjuryDate.getTime();
+    return Math.max(0, Math.floor(diff / MS_PER_DAY));
   }
 
   function updateTicker() {
@@ -109,8 +121,23 @@
   var auth = firebase.auth();
   var db = firebase.database();
   var concernsRef = db.ref("bid-day-safety/concerns");
+  var injuryDateRef = db.ref("bid-day-safety/injury-date");
   var myName = "Anonymous";
   var myUid = "";
+
+  function loadInjuryDate() {
+    injuryDateRef.once("value").then(function(snap) {
+      var val = snap.val();
+      if (val) {
+        currentInjuryDate = new Date(val);
+      }
+      updateTicker();
+      if (isAdmin) {
+        var input = document.getElementById("injuryDateInput");
+        if (input) input.value = currentInjuryDate.toISOString().slice(0,10);
+      }
+    });
+  }
 
   auth.onAuthStateChanged(function(user) {
     if (user) {
@@ -118,9 +145,31 @@
       db.ref("profiles/" + user.uid).once("value").then(function(snap) {
         var p = snap.val() || {};
         myName = ((p.firstName || "") + " " + (p.lastName || "")).trim() || "Anonymous";
+        if (p.role === "admin" || user.email === "terryfamily716@gmail.com") {
+          isAdmin = true;
+          document.getElementById("adminDateBox").classList.add("show");
+          var input = document.getElementById("injuryDateInput");
+          if (input) input.value = currentInjuryDate.toISOString().slice(0,10);
+        }
       });
     }
+    loadInjuryDate();
   });
+
+  var saveBtn = document.getElementById("saveInjuryDate");
+  if (saveBtn) {
+    saveBtn.addEventListener("click", function() {
+      if (!isAdmin) return;
+      var input = document.getElementById("injuryDateInput");
+      if (!input || !input.value) return;
+      var newDate = new Date(input.value + "T00:00:00");
+      injuryDateRef.set(newDate.getTime()).then(function() {
+        currentInjuryDate = newDate;
+        updateTicker();
+        alert("Injury date updated. Ticker will show new count.");
+      });
+    });
+  }
 
   var concernBtn = document.getElementById("concernBtn");
   var concernInput = document.getElementById("concernInput");
