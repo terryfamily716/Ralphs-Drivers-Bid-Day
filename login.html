@@ -36,7 +36,7 @@
     <div class="msg" id="msg"></div>
   </div>
   <a class="back" href="index.html">&larr; Back to Bid Day Live</a>
-  <div class="version">11.29.26 V0.13</div>
+  <div class="version">12.08.26 V0.14</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -66,7 +66,7 @@
     toggle.addEventListener("click", function() {
       isSignup = !isSignup;
       titleEl.textContent = isSignup ? "Create Account" : "Driver Login";
-      subEl.textContent = isSignup ? "Create a free account to get started" : "Sign in to access Bid Day Live tools";
+      subEl.textContent = isSignup ? "Create a free account, then add your name" : "Sign in to access Bid Day Live tools";
       btn.textContent = isSignup ? "Sign Up" : "Sign In";
       toggle.textContent = isSignup ? "Already have an account? Sign in" : "Need an account? Sign up";
       msg.textContent = "";
@@ -89,9 +89,9 @@
         ? auth.createUserWithEmailAndPassword(email, password)
         : auth.signInWithEmailAndPassword(email, password);
       promise.then(function() {
-        showMsg(isSignup ? "Account created. Redirecting..." : "Signed in. Redirecting...", false);
+        showMsg(isSignup ? "Account created. Next: add your name..." : "Signed in. Redirecting...", false);
         setTimeout(function() {
-          window.location.href = "index.html";
+          window.location.href = isSignup ? "profile.html" : "index.html";
         }, 800);
       }).catch(function(err) {
         var text = err.message || "Something went wrong";
