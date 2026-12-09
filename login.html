@@ -36,10 +36,11 @@
     <div class="msg" id="msg"></div>
   </div>
   <a class="back" href="index.html">&larr; Back to Bid Day Live</a>
-  <div class="version">12.08.26 V0.14</div>
+  <div class="version">12.08.26 V0.15</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script>
     var firebaseConfig = {
       apiKey: "AIzaSyDVSN_ZqKIkzlTbFgOkCrze8F6zIHuFho4",
@@ -53,6 +54,7 @@
     };
     try { firebase.initializeApp(firebaseConfig); } catch (e) {}
     var auth = firebase.auth();
+    var db = firebase.database();
 
     var isSignup = false;
     var titleEl = document.getElementById("title");
@@ -88,11 +90,29 @@
       var promise = isSignup
         ? auth.createUserWithEmailAndPassword(email, password)
         : auth.signInWithEmailAndPassword(email, password);
-      promise.then(function() {
-        showMsg(isSignup ? "Account created. Next: add your name..." : "Signed in. Redirecting...", false);
-        setTimeout(function() {
-          window.location.href = isSignup ? "profile.html" : "index.html";
-        }, 800);
+      promise.then(function(cred) {
+        if (isSignup && cred && cred.user) {
+          // Immediately create a stub profile so email is always stored
+          return db.ref("profiles/" + cred.user.uid).set({
+            email: email,
+            firstName: "",
+            lastName: "",
+            badgeStatus: "pending",
+            role: "driver",
+            createdAt: firebase.database.ServerValue.TIMESTAMP,
+            isAdmin: false
+          }).then(function() {
+            showMsg("Account created. Next: add your name...", false);
+            setTimeout(function() {
+              window.location.href = "profile.html";
+            }, 800);
+          });
+        } else {
+          showMsg("Signed in. Redirecting...", false);
+          setTimeout(function() {
+            window.location.href = "index.html";
+          }, 800);
+        }
       }).catch(function(err) {
         var text = err.message || "Something went wrong";
         if (text.indexOf("auth/operation-not-allowed") !== -1) {
