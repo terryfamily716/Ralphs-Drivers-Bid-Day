@@ -85,11 +85,18 @@
       var pref = db.ref("profiles/" + uid);
       pref.once("value").then(function(snap) {
         var p = snap.val() || {};
+        var fullName = ((p.firstName || "") + " " + (p.lastName || "")).trim();
+        var path = (location.pathname || "").toLowerCase();
+        var onProfileOrLogin = path.indexOf("profile.html") !== -1 || path.indexOf("login.html") !== -1;
+        if (!fullName && !onProfileOrLogin) {
+          location.href = "profile.html";
+          return;
+        }
         ensureBadgeId(db, uid, p, function(bid) {
           p.badgeId = bid;
           render(p, true);
           var presenceRef = db.ref("bid-day-chat/presence/" + uid);
-          presenceRef.set({ name: ((p.firstName || "") + " " + (p.lastName || "")).trim() || "Anonymous", joined: firebase.database.ServerValue.TIMESTAMP });
+          presenceRef.set({ name: fullName || "Driver", joined: firebase.database.ServerValue.TIMESTAMP });
           presenceRef.onDisconnect().remove();
           pref.on("value", function(s2) {
             var np = s2.val() || p;
