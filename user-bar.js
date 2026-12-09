@@ -60,7 +60,7 @@
   function render(profile, online) {
     var bar = makeBar();
     bar.style.display = "flex";
-    document.getElementById("ub-name").textContent = ((profile.firstName || "") + " " + (profile.lastName || "")).trim() || "Driver";
+    document.getElementById("ub-name").textContent = ((profile.firstName || "") + " " + (profile.lastName || "")).trim() || "Name Not Set";
     var member = document.getElementById("ub-member");
     member.style.display = isSubscriber(profile) ? "inline-block" : "none";
     var role = document.getElementById("ub-role");
@@ -96,7 +96,7 @@
           p.badgeId = bid;
           render(p, true);
           var presenceRef = db.ref("bid-day-chat/presence/" + uid);
-          presenceRef.set({ name: fullName || "Driver", joined: firebase.database.ServerValue.TIMESTAMP });
+          presenceRef.set({ name: fullName || "Name Not Set", joined: firebase.database.ServerValue.TIMESTAMP });
           presenceRef.onDisconnect().remove();
           pref.on("value", function(s2) {
             var np = s2.val() || p;
