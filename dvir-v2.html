@@ -1,1 +1,433 @@
-PLACEHOLDER_TOO_LONG
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Ralph's Drivers DVIR</title>
+  <script src="auth-gate.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <link rel="stylesheet" href="dvir-gate.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
+    header { background: #0d0d0d; padding: 10px 16px; border-bottom: 1px solid #333; text-align: center; }
+    header h1 { font-size: 18px; font-weight: 700; }
+    header p { font-size: 12px; color: #4ade80; }
+    .info-row { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; background: #0d0d0d; border-bottom: 1px solid #333; }
+    .info-field { flex: 1 1 calc(50% - 8px); min-width: 120px; }
+    .info-field label { display: block; font-size: 10px; color: #888; margin-bottom: 2px; }
+    .info-field input, .info-field textarea { width: 100%; padding: 8px; background: #262626; border: 1px solid #444; border-radius: 6px; color: #fff; font-size: 13px; }
+    .info-field input.locked { color: #4ade80; background: #1f1f1f; }
+    .required-note { font-size: 10px; color: #ef4444; padding: 4px 16px 0; }
+    .tabs { display: flex; }
+    .tab { flex: 1; text-align: center; padding: 12px; font-size: 16px; font-weight: 700; cursor: pointer; border: none; background: #0d0d0d; color: #888; }
+    .tab.pre { border-bottom: 3px solid #4ade80; }
+    .tab.post { border-bottom: 3px solid #60a5fa; }
+    .tab.active.pre { color: #4ade80; background: #1a1a1a; }
+    .tab.active.post { color: #60a5fa; background: #1a1a1a; }
+    .oos-banner { display: none; background: #ef4444; color: #fff; text-align: center; padding: 10px 16px; font-weight: 800; }
+    .oos-banner.show { display: block; }
+    .content { flex: 1; padding: 16px; overflow-y: auto; }
+    .checklist { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; position: relative; }
+    .checklist-item { flex: 1 1 calc(50% - 6px); min-width: 140px; display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #262626; border-radius: 8px; font-size: 14px; cursor: pointer; }
+    .check { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; background: #4ade80; color: #0d0d0d; }
+    .check.fail { background: #ef4444; color: #fff; }
+    .status-indicator { display: flex; align-items: center; justify-content: center; padding: 16px; border-radius: 10px; font-size: 15px; font-weight: 700; margin-bottom: 20px; background: #4ade80; color: #0d0d0d; }
+    .status-indicator.fail { background: #ef4444; color: #fff; }
+    .other-notes { margin-bottom: 16px; }
+    .other-notes textarea { width: 100%; min-height: 60px; padding: 8px; background: #262626; border: 1px solid #444; border-radius: 6px; color: #fff; font-size: 13px; }
+    .body-damage { margin-bottom: 20px; }
+    .photo-area { background: #262626; border: 2px dashed #444; border-radius: 10px; padding: 30px 16px; text-align: center; color: #888; font-size: 13px; cursor: pointer; }
+    .photo-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .photo-thumb { position: relative; width: 80px; height: 80px; border-radius: 8px; overflow: hidden; }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-thumb .remove-btn { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; background: #ef4444; color: #fff; border: none; font-size: 12px; }
+    .signatures { margin-bottom: 20px; }
+    .sig-line { border-bottom: 1px solid #555; padding: 18px 0 6px; font-size: 12px; color: #888; }
+    .sig-canvas { border: 1px solid #444; background: #fff; width: 100%; height: 120px; touch-action: none; border-radius: 6px; }
+    .sig-preview { max-width: 100%; height: 80px; border: 1px solid #444; background: #fff; border-radius: 6px; }
+    .confirm-sig { display: block; margin: 10px 0; font-size: 14px; color: #ccc; }
+    .clear-btn { margin-top: 8px; padding: 8px 16px; background: #ef4444; color: #fff; border: none; border-radius: 6px; font-size: 13px; }
+    .footer { background: #0d0d0d; padding: 10px 16px; border-top: 1px solid #333; text-align: center; font-size: 10px; color: #666; }
+    .back-link { display: block; text-align: center; padding: 10px 16px; background: #0d0d0d; border-top: 1px solid #333; color: #60a5fa; text-decoration: none; font-size: 13px; font-weight: 600; }
+    .pdf-btn { display: block; width: calc(100% - 32px); margin: 0 16px 16px; padding: 14px; background: #60a5fa; color: #0d0d0d; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Ralph's Drivers DVIR</h1>
+    <p>Digital inspection reports for trucking fleets</p>
+  </header>
+  <div class="info-row">
+    <div class="info-field"><label>First Name *</label><input type="text" id="firstName" placeholder="First name"></div>
+    <div class="info-field"><label>Last Name *</label><input type="text" id="lastName" placeholder="Last name"></div>
+    <div class="info-field"><label>Company</label><input type="text" value="Ralph's Grocery" class="locked" readonly></div>
+    <div class="info-field"><label>Tractor Number *</label><input type="text" id="tractorNum" placeholder="Tractor"></div>
+    <div class="info-field"><label>Trailer Number</label><input type="text" id="trailerNum" placeholder="Optional if bobtailing"></div>
+    <div class="info-field"><label>Odometer Reading *</label><input type="text" id="odometer" placeholder="Odometer"></div>
+  </div>
+  <p class="required-note">* = required field &mdash; Checklist per FMCSA 49 CFR 396 Appendix G</p>
+  <div id="gatePanel" class="gate-panel"></div>
+  <div class="tabs">
+    <button class="tab pre active" onclick="switchTab('pre')">Pre</button>
+    <button class="tab post" onclick="switchTab('post')">Post</button>
+  </div>
+  <div class="oos-banner" id="oosBanner">OUT OF SERVICE</div>
+  <div class="content">
+    <div class="checklist checklist-lock" id="checklist">
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Brakes (Service)</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Parking Brake</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Trailer Brake Connections</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Brake Hoses & Lines</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Coupling Devices</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Exhaust System</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Fuel System</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Lights</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Cargo Securement</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Steering</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Suspension</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Frame</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Tires</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Wheels & Rims</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Windshield Glazing</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Wipers</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Emergency Equipment</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Horn</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Mirrors</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Seat Belts</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Driveline</span><span class="check pass">&#10003;</span></div>
+      <div class="checklist-item" onclick="toggleCheck(this)"><span class="label">Other</span><span class="check pass">&#10003;</span></div>
+    </div>
+    <div class="other-notes">
+      <label style="font-size:12px;color:#ccc;display:block;margin-bottom:4px;">Other Notes / Comments (optional)</label>
+      <textarea id="otherNotes" placeholder="Add any additional notes or non-OOS items here to cover yourself..."></textarea>
+    </div>
+    <div class="status-indicator" id="statusIndicator">NO DEFECTS FOUND</div>
+    <div class="body-damage">
+      <h3>Body Damage Photos</h3>
+      <div class="photo-area" id="photoArea" onclick="document.getElementById('photoInput').click()">Tap to add photos of body damage<br>(as many as needed)</div>
+      <input type="file" id="photoInput" accept="image/*" multiple style="display:none" onchange="handlePhotos(this)">
+      <div class="photo-thumbs" id="photoThumbs"></div>
+    </div>
+    <div class="signatures">
+      <div id="driverSigSection">
+        <div id="sigCanvasContainer" style="display:none;">
+          <label style="font-size:12px;color:#ccc;display:block;margin-bottom:4px;">Draw your signature (first time only)</label>
+          <canvas id="sigCanvas" class="sig-canvas"></canvas>
+          <button type="button" class="clear-btn" onclick="clearSig()">Clear Signature</button>
+        </div>
+        <div id="sigPreviewContainer" style="display:none;">
+          <label style="font-size:12px;color:#ccc;display:block;margin-bottom:4px;">Your saved signature</label>
+          <img id="sigPreview" class="sig-preview" alt="Saved signature">
+          <label class="confirm-sig"><input type="checkbox" id="confirmSig"> Confirm this is my signature for this DVIR</label>
+        </div>
+      </div>
+      <div class="sig-line">Driver Signature</div>
+      <div class="sig-line">Mechanic Signature</div>
+      <div class="sig-line">Supervisor Signature</div>
+    </div>
+  </div>
+  <button class="pdf-btn" onclick="generatePDF()">Download PDF & Submit to Board</button>
+  <a class="back-link" href="index.html">&larr; Back to Bid Day Live</a>
+  <div class="footer">FMCSA requires retention of DVIRs for a minimum of 90 days (49 CFR 396.11). Data retained 90 days. Checklist per 49 CFR 396 Appendix G. 12.11.26 V0.19</div>
+  <script src="dvir-gate.js"></script>
+  <script>
+    var firebaseConfig = {
+      apiKey: "AIzaSyDVSN_ZqKIkzlTbFgOkCrze8F6zIHuFho4",
+      authDomain: "bid-day-chat.firebaseapp.com",
+      databaseURL: "https://bid-day-chat-default-rtdb.firebaseio.com",
+      projectId: "bid-day-chat",
+      storageBucket: "bid-day-chat.firebasestorage.app",
+      messagingSenderId: "484760625011",
+      appId: "1:484760625011:web:5423a150cc158e8692af06"
+    };
+    try { firebase.initializeApp(firebaseConfig); } catch (e) {}
+    var db = firebase.database();
+    var APP_VERSION = "12.11.26 V0.19";
+    var currentTab = "pre";
+    var isOOS = false;
+    var photos = [];
+    var signatureDataUrl = null;
+    var hasSavedSignature = false;
+    var canvas, ctx, drawing = false;
+
+    function setAllPass() {
+      document.querySelectorAll(".checklist-item .check").forEach(function(el) {
+        el.classList.remove("fail");
+        el.classList.add("pass");
+        el.innerHTML = "&#10003;";
+      });
+      syncStatusFromChecks();
+    }
+
+    function toggleCheck(item) {
+      if (!gateAcknowledged && document.getElementById("checklist").classList.contains("checklist-lock")) return;
+      var el = item.querySelector(".check");
+      if (el.classList.contains("pass")) {
+        el.classList.remove("pass");
+        el.classList.add("fail");
+        el.innerHTML = "&#10007;";
+      } else {
+        el.classList.remove("fail");
+        el.classList.add("pass");
+        el.innerHTML = "&#10003;";
+      }
+      syncStatusFromChecks();
+    }
+
+    function syncStatusFromChecks() {
+      var anyFail = false;
+      document.querySelectorAll(".checklist-item .check").forEach(function(el) {
+        if (el.classList.contains("fail")) anyFail = true;
+      });
+      isOOS = anyFail;
+      var indicator = document.getElementById("statusIndicator");
+      if (anyFail) {
+        indicator.classList.add("fail");
+        indicator.textContent = "DEFECTS FOUND - OUT OF SERVICE";
+      } else {
+        indicator.classList.remove("fail");
+        indicator.textContent = "NO DEFECTS FOUND";
+      }
+      if (anyFail && currentTab === "post") {
+        document.getElementById("oosBanner").classList.add("show");
+      } else {
+        document.getElementById("oosBanner").classList.remove("show");
+      }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll(".tab").forEach(function(t) { t.classList.remove("active"); });
+      document.querySelector(".tab." + tab).classList.add("active");
+      setAllPass();
+    }
+
+    function handlePhotos(input) {
+      var files = input.files;
+      for (var i = 0; i < files.length; i++) {
+        (function(file) {
+          var reader = new FileReader();
+          reader.onload = function(e) {
+            var dataUrl = e.target.result;
+            photos.push(dataUrl);
+            var thumb = document.createElement("div");
+            thumb.className = "photo-thumb";
+            var img = document.createElement("img");
+            img.src = dataUrl;
+            var removeBtn = document.createElement("button");
+            removeBtn.className = "remove-btn";
+            removeBtn.textContent = "X";
+            removeBtn.onclick = function() {
+              var idx = photos.indexOf(dataUrl);
+              if (idx !== -1) photos.splice(idx, 1);
+              thumb.remove();
+            };
+            thumb.appendChild(img);
+            thumb.appendChild(removeBtn);
+            document.getElementById("photoThumbs").appendChild(thumb);
+          };
+          reader.readAsDataURL(file);
+        })(files[i]);
+      }
+      input.value = "";
+    }
+
+    function initCanvas() {
+      canvas = document.getElementById("sigCanvas");
+      ctx = canvas.getContext("2d");
+      canvas.width = canvas.offsetWidth;
+      canvas.height = 120;
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+
+      function getPos(e) {
+        var rect = canvas.getBoundingClientRect();
+        var x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+        var y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+        return {x: x, y: y};
+      }
+
+      canvas.addEventListener("mousedown", function(e) { drawing = true; var p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+      canvas.addEventListener("mousemove", function(e) { if (!drawing) return; var p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+      canvas.addEventListener("mouseup", function() { drawing = false; });
+      canvas.addEventListener("mouseleave", function() { drawing = false; });
+
+      canvas.addEventListener("touchstart", function(e) { e.preventDefault(); drawing = true; var p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+      canvas.addEventListener("touchmove", function(e) { e.preventDefault(); if (!drawing) return; var p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+      canvas.addEventListener("touchend", function() { drawing = false; });
+    }
+
+    function clearSig() {
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function getCanvasData() {
+      if (!canvas) return null;
+      return canvas.toDataURL("image/png");
+    }
+
+    function loadSignature() {
+      var user = firebase.auth().currentUser;
+      if (!user) return;
+      db.ref("profiles/" + user.uid + "/signature").once("value").then(function(snap) {
+        var sig = snap.val();
+        if (sig) {
+          hasSavedSignature = true;
+          signatureDataUrl = sig;
+          document.getElementById("sigPreview").src = sig;
+          document.getElementById("sigPreviewContainer").style.display = "block";
+        } else {
+          document.getElementById("sigCanvasContainer").style.display = "block";
+          initCanvas();
+        }
+      }).catch(function() {
+        document.getElementById("sigCanvasContainer").style.display = "block";
+        initCanvas();
+      });
+    }
+
+    function generatePDF() {
+      var firstName = document.getElementById("firstName").value || "";
+      var lastName = document.getElementById("lastName").value || "";
+      var tractorNum = document.getElementById("tractorNum").value || "";
+      var trailerNum = document.getElementById("trailerNum").value || "";
+      var odometer = document.getElementById("odometer").value || "";
+      var otherNotes = document.getElementById("otherNotes").value || "";
+      if (!firstName || !lastName || !tractorNum || !odometer) {
+        alert("Please fill in first name, last name, tractor number, and odometer reading.");
+        return;
+      }
+      if (!gateAcknowledged) {
+        alert("Please review and acknowledge the previous DVIR (or proceed if none) before submitting.");
+        return;
+      }
+
+      // Signature handling
+      if (!hasSavedSignature) {
+        signatureDataUrl = getCanvasData();
+        if (!signatureDataUrl || signatureDataUrl.length < 100) {
+          alert("Please draw your signature before submitting.");
+          return;
+        }
+        var user = firebase.auth().currentUser;
+        if (user) {
+          db.ref("profiles/" + user.uid + "/signature").set(signatureDataUrl).catch(function(err) {
+            console.error("Signature save failed:", err);
+          });
+        }
+      } else {
+        if (!document.getElementById("confirmSig").checked) {
+          alert("Please confirm your signature before submitting.");
+          return;
+        }
+      }
+
+      var checklist = [];
+      document.querySelectorAll(".checklist-item").forEach(function(item) {
+        var label = item.querySelector(".label").textContent;
+        var check = item.querySelector(".check");
+        var status = check.classList.contains("fail") ? "fail" : "pass";
+        checklist.push({ label: label, status: status });
+      });
+      var payload = {
+        driverName: (firstName + " " + lastName).trim(),
+        tractor: tractorNum,
+        trailer: trailerNum,
+        odometer: odometer,
+        inspectionType: currentTab,
+        outOfService: isOOS,
+        otherNotes: otherNotes,
+        checklist: checklist,
+        timestamp: firebase.database.ServerValue.TIMESTAMP
+      };
+      db.ref("bid-day-dvirs").push(payload).then(function() {
+        console.log("Submitted to Global DVIR Board");
+      }).catch(function(err) {
+        console.error("Board submit failed:", err);
+      });
+
+      var jsPDF = window.jspdf.jsPDF;
+      var doc = new jsPDF();
+      doc.setFontSize(18);
+      doc.text("Ralph's Drivers DVIR", 105, 20, { align: "center" });
+      doc.setFontSize(12);
+      doc.text("Digital inspection reports for trucking fleets", 105, 28, { align: "center" });
+      doc.setFontSize(11);
+      doc.text("Driver: " + firstName + " " + lastName, 20, 40);
+      doc.text("Company: Ralph's Grocery", 20, 48);
+      doc.text("Tractor: " + tractorNum, 20, 56);
+      doc.text("Trailer: " + trailerNum, 20, 64);
+      doc.text("Odometer: " + odometer, 20, 72);
+      doc.text("Inspection Type: " + (currentTab === "pre" ? "Pre-Trip" : "Post-Trip"), 20, 80);
+      doc.text("Date: " + new Date().toLocaleDateString(), 20, 88);
+      var y = 100;
+      doc.setFontSize(13);
+      doc.text("DOT Checklist (FMCSA 49 CFR 396 Appendix G):", 20, y);
+      y += 8;
+      doc.setFontSize(11);
+      document.querySelectorAll(".checklist-item").forEach(function(item) {
+        var label = item.querySelector(".label").textContent;
+        var check = item.querySelector(".check");
+        var status = check.classList.contains("fail") ? "OUT OF SERVICE" : "OK";
+        if (status === "OUT OF SERVICE") doc.setTextColor(220, 0, 0);
+        else doc.setTextColor(0, 0, 0);
+        doc.text(label + " - " + status, 25, y);
+        y += 7;
+      });
+      if (otherNotes) {
+        y += 4;
+        doc.setTextColor(0, 0, 0);
+        doc.text("Other Notes: " + otherNotes, 20, y);
+        y += 10;
+      }
+      doc.setTextColor(0, 0, 0);
+      y += 6;
+      doc.text("Status: " + (isOOS ? "DEFECTS FOUND - OUT OF SERVICE" : "NO DEFECTS FOUND"), 20, y);
+      y += 14;
+      if (photos.length > 0) {
+        doc.setFontSize(13);
+        doc.text("Body Damage Photos:", 20, y);
+        y += 10;
+        for (var p = 0; p < photos.length; p++) {
+          if (y > 250) { doc.addPage(); y = 20; }
+          doc.addImage(photos[p], "JPEG", 20, y, 170, 0);
+          y += 95;
+        }
+        y += 6;
+      }
+      if (signatureDataUrl) {
+        if (y > 240) { doc.addPage(); y = 20; }
+        doc.text("Driver Signature:", 20, y);
+        y += 6;
+        doc.addImage(signatureDataUrl, "PNG", 20, y, 80, 30);
+        y += 36;
+      } else {
+        doc.text("Driver Signature: _______________________", 20, y); y += 10;
+      }
+      doc.text("Mechanic Signature: _______________________", 20, y); y += 10;
+      doc.text("Supervisor Signature: _______________________", 20, y); y += 14;
+      doc.setFontSize(9);
+      doc.setTextColor(100, 100, 100);
+      doc.text("FMCSA requires retention of DVIRs for a minimum of 90 days (49 CFR 396.11).", 20, y);
+      doc.save("DVIR-" + new Date().toISOString().slice(0,10) + ".pdf");
+      alert("DVIR submitted to Global Board and PDF downloaded.");
+    }
+
+    // Default all green on load
+    setAllPass();
+
+    // Load signature once auth is ready
+    firebase.auth().onAuthStateChanged(function(user) {
+      if (user) loadSignature();
+    });
+  </script>
+</body>
+</html>
