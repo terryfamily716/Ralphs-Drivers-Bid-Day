@@ -40,6 +40,19 @@
     .btn.steward { background: #f59e0b; color: #000; }
     .version { color: #FFD700; font-size: 12px; text-align: center; padding: 16px; }
     .empty { text-align: center; color: #888; padding: 40px; }
+
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; overflow-y: auto; }
+    .modal.show { display: block; }
+    .modal-content { background: #0d0d0d; margin: 20px auto; max-width: 600px; border-radius: 10px; padding: 20px; border: 1px solid #333; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-header h2 { font-size: 20px; }
+    .close-btn { background: none; border: none; color: #fff; font-size: 24px; cursor: pointer; }
+    .detail-meta { margin-bottom: 12px; color: #ccc; }
+    .checklist-detail { margin: 16px 0; }
+    .check-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #333; }
+    .check-item.fail { color: #ef4444; font-weight: 700; }
+    .notes { background: #1a1a1a; padding: 12px; border-radius: 8px; margin: 12px 0; white-space: pre-wrap; }
+    .view-btn { background: #60a5fa; color: #0d0d0d; }
   </style>
 </head>
 <body>
@@ -63,8 +76,23 @@
     <input class="search" id="search" type="text" placeholder="Search tractor or trailer...">
   </div>
   <div class="feed" id="feed"></div>
-  <div class="version">12.06.26 V0.13</div>
 
+  <div class="modal" id="detailModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitle">DVIR Details</h2>
+        <button class="close-btn" onclick="closeModal()">&times;</button>
+      </div>
+      <div id="modalBody"></div>
+      <div style="margin-top:16px; display:flex; gap:8px;">
+        <button class="btn view-btn" onclick="downloadPDF()">Download PDF</button>
+        <button class="btn" style="background:#444;color:#fff;" onclick="closeModal()">Close</button>
+      </div>
+    </div>
+  </div>
+  <div class="version">12.11.26 V0.14</div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
@@ -150,20 +178,20 @@
         var cardClass = isOOS ? "card oos" : "card";
         var driverName = d.driverName || ((d.firstName || "") + " " + (d.lastName || "")).trim() || "Unknown";
         var odo = d.odometer || d.beginningOdometer || d.endingOdometer || "N/A";
-        html += "<div class='" + cardClass + "'>";
+        html += "<div class='" + cardClass + "' style='cursor:pointer' onclick='viewDetails(\"" + d.id + "\")'>";
         html += "<div class='card-header'><div class='driver'>" + driverName + "</div><span class='status-badge " + badgeClass + "'>" + badgeText + "</span></div>";
         html += "<div class='meta'>" + type + " &bull; " + dateStr + "</div>";
-        html += "<div class='meta'>Tractor: <span class='unit' onclick='showHistory(\"tractor\",\"" + (d.tractor || "") + "\")'>" + (d.tractor || "N/A") + "</span> &bull; Trailer: <span class='unit' onclick='showHistory(\"trailer\",\"" + (d.trailer || "") + "\")'>" + (d.trailer || "N/A") + "</span> &bull; Odo: " + odo + "</div>";
+        html += "<div class='meta'>Tractor: <span class='unit' onclick='event.stopPropagation(); showHistory(\"tractor\",\"" + (d.tractor || "") + "\")'>" + (d.tractor || "N/A") + "</span> &bull; Trailer: <span class='unit' onclick='event.stopPropagation(); showHistory(\"trailer\",\"" + (d.trailer || "") + "\")'>" + (d.trailer || "N/A") + "</span> &bull; Odo: " + odo + "</div>";
+        html += "<div class='actions' onclick='event.stopPropagation()'>";
+        html += "<button class='btn view-btn' onclick='viewDetails(\"" + d.id + "\")'>View Details</button>";
         if (isOOS) {
-          html += "<div class='actions'><button class='btn shop' onclick='flagShop(\"" + d.id + "\")'>Send to Shop</button></div>";
+          html += "<button class='btn shop' onclick='flagShop(\"" + d.id + "\")'>Send to Shop</button>";
         } else {
-          html += "<div class='actions'>";
           html += "<button class='btn admin' onclick='signOff(\"" + d.id + "\",\"admin\")'>Admin Sign-off</button>";
           html += "<button class='btn sup' onclick='signOff(\"" + d.id + "\",\"supervisor\")'>Supervisor</button>";
           html += "<button class='btn steward' onclick='signOff(\"" + d.id + "\",\"shop_steward\")'>Shop Steward</button>";
-          html += "</div>";
         }
-        html += "</div>";
+        html += "</div></div>";
       });
       feed.innerHTML = html;
     }
@@ -202,6 +230,114 @@
       });
       alert(msg);
     }
+
+    var currentDetail = null;
+
+    function viewDetails(id) {
+      var d = allDvirs.find(function(x) { return x.id === id; });
+      if (!d) return;
+      currentDetail = d;
+      var dateStr = d.timestamp ? new Date(d.timestamp).toLocaleString() : "Unknown";
+      var inspType = d.inspectionType || d.type || "";
+      var type = inspType === "pre" ? "Pre-Trip" : "Post-Trip";
+      var isOOS = d.outOfService || d.status === "OOS";
+      var driverName = d.driverName || ((d.firstName || "") + " " + (d.lastName || "")).trim() || "Unknown";
+      var odo = d.odometer || d.beginningOdometer || d.endingOdometer || "N/A";
+
+      document.getElementById("modalTitle").textContent = type + " - " + driverName;
+
+      var body = "";
+      body += "<div class='detail-meta'><strong>Date:</strong> " + dateStr + "</div>";
+      body += "<div class='detail-meta'><strong>Tractor:</strong> " + (d.tractor || "N/A") + " &bull; <strong>Trailer:</strong> " + (d.trailer || "N/A") + " &bull; <strong>Odometer:</strong> " + odo + "</div>";
+      body += "<div class='detail-meta'><strong>Status:</strong> " + (isOOS ? "<span style='color:#ef4444'>OUT OF SERVICE</span>" : "<span style='color:#4ade80'>CLEAN</span>") + "</div>";
+
+      if (d.checklist && d.checklist.length) {
+        body += "<div class='checklist-detail'><strong>Checklist:</strong></div>";
+        d.checklist.forEach(function(item) {
+          var cls = item.status === "fail" ? "check-item fail" : "check-item";
+          var mark = item.status === "fail" ? "OUT OF SERVICE" : "OK";
+          body += "<div class='" + cls + "'><span>" + item.label + "</span><span>" + mark + "</span></div>";
+        });
+      } else {
+        body += "<div class='detail-meta' style='color:#888;'>Full checklist details not stored for this older DVIR. Summary status only.</div>";
+      }
+
+      if (d.otherNotes) {
+        body += "<div><strong>Other Notes / Comments:</strong></div>";
+        body += "<div class='notes'>" + (d.otherNotes || "").replace(/</g, "<").replace(/>/g, ">") + "</div>";
+      } else {
+        body += "<div class='detail-meta'>No additional notes entered.</div>";
+      }
+
+      document.getElementById("modalBody").innerHTML = body;
+      document.getElementById("detailModal").classList.add("show");
+    }
+
+    function closeModal() {
+      document.getElementById("detailModal").classList.remove("show");
+      currentDetail = null;
+    }
+
+    function downloadPDF() {
+      if (!currentDetail) return;
+      var d = currentDetail;
+      var jsPDF = window.jspdf.jsPDF;
+      var doc = new jsPDF();
+      doc.setFontSize(18);
+      doc.text("Ralph's Drivers DVIR", 105, 20, { align: "center" });
+      doc.setFontSize(12);
+      doc.text("Digital inspection reports for trucking fleets", 105, 28, { align: "center" });
+      doc.setFontSize(11);
+      var driverName = d.driverName || ((d.firstName || "") + " " + (d.lastName || "")).trim() || "Unknown";
+      var dateStr = d.timestamp ? new Date(d.timestamp).toLocaleDateString() : "Unknown";
+      var inspType = (d.inspectionType || d.type) === "pre" ? "Pre-Trip" : "Post-Trip";
+      var odo = d.odometer || d.beginningOdometer || d.endingOdometer || "N/A";
+      doc.text("Driver: " + driverName, 20, 40);
+      doc.text("Tractor: " + (d.tractor || "N/A"), 20, 48);
+      doc.text("Trailer: " + (d.trailer || "N/A"), 20, 56);
+      doc.text("Odometer: " + odo, 20, 64);
+      doc.text("Inspection Type: " + inspType, 20, 72);
+      doc.text("Date: " + dateStr, 20, 80);
+      var y = 92;
+      doc.setFontSize(13);
+      doc.text("DOT Checklist (FMCSA 49 CFR 396 Appendix G):", 20, y);
+      y += 8;
+      doc.setFontSize(11);
+      if (d.checklist && d.checklist.length) {
+        d.checklist.forEach(function(item) {
+          var status = item.status === "fail" ? "OUT OF SERVICE" : "OK";
+          if (status === "OUT OF SERVICE") doc.setTextColor(220, 0, 0);
+          else doc.setTextColor(0, 0, 0);
+          doc.text(item.label + " - " + status, 25, y);
+          y += 7;
+          if (y > 270) { doc.addPage(); y = 20; }
+        });
+      } else {
+        doc.setTextColor(0, 0, 0);
+        doc.text("(Full checklist not available for this report)", 25, y);
+        y += 10;
+      }
+      if (d.otherNotes) {
+        y += 4;
+        doc.setTextColor(0, 0, 0);
+        var notesLines = doc.splitTextToSize("Other Notes: " + d.otherNotes, 170);
+        notesLines.forEach(function(line) {
+          if (y > 270) { doc.addPage(); y = 20; }
+          doc.text(line, 20, y);
+          y += 6;
+        });
+      }
+      y += 10;
+      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(9);
+      doc.text("FMCSA requires retention of DVIRs for a minimum of 90 days (49 CFR 396.11).", 20, y);
+      doc.save("DVIR-" + (d.tractor || "unit") + "-" + dateStr.replace(/\//g, "-") + ".pdf");
+    }
+
+    // Close modal on background click
+    document.getElementById("detailModal").addEventListener("click", function(e) {
+      if (e.target.id === "detailModal") closeModal();
+    });
   </script>
 </body>
 </html>
