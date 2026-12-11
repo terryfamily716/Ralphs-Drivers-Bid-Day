@@ -1,1 +1,737 @@
-SEE_LOCAL_FILE
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Time Clock - Bid Day Live</title>
+  <script src="auth-gate.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
+    .header { background: #0d0d0d; border-bottom: 3px solid #4ade80; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+    .header h1 { font-size: 20px; font-weight: 800; }
+    .header a { color: #60a5fa; text-decoration: none; font-size: 16px; font-weight: 600; }
+    .timers { display: flex; gap: 10px; padding: 12px 16px; background: #0d0d0d; border-bottom: 1px solid #333; }
+    .timer-btn { flex: 1; padding: 14px; background: #1a1a1a; border: 2px solid #facc15; border-radius: 10px; color: #facc15; font-size: 16px; font-weight: 700; cursor: pointer; text-align: center; }
+    .timer-btn.running { background: #166534; border-color: #4ade80; color: #4ade80; }
+    .clock-section { padding: 20px 16px; text-align: center; }
+    .running { font-size: 42px; font-weight: 800; color: #FFD700; margin: 10px 0; }
+    .status { font-size: 18px; color: #4ade80; margin-bottom: 16px; }
+    .big-btn { width: 100%; max-width: 320px; padding: 18px; margin: 8px auto; border: none; border-radius: 12px; font-size: 20px; font-weight: 700; cursor: pointer; display: block; }
+    .clock-in { background: #22c55e; color: #fff; }
+    .clock-out { background: #ef4444; color: #fff; }
+    .new-week { background: #3b82f6; color: #fff; }
+    .pdf-btn { background: #f59e0b; color: #fff; margin-top: 12px; }
+    .totals { padding: 16px; background: #0d0d0d; margin: 16px; border-radius: 12px; border: 2px solid #333; }
+    .totals h3 { color: #FFD700; margin-bottom: 10px; }
+    .totals p { font-size: 18px; margin: 6px 0; }
+    .rates { padding: 12px 16px; background: #0d0d0d; border-bottom: 1px solid #333; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center; }
+    .rates label { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+    .rates input, .rates select { width: 90px; padding: 6px; border-radius: 6px; border: 1px solid #555; background: #1a1a1a; color: #fff; font-size: 16px; }
+    .rates select { width: 180px; }
+    .extra-day, .holiday-double { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 0; font-size: 18px; font-weight: 700; }
+    .extra-day { color: #facc15; }
+    .holiday-double { color: #f87171; }
+    .extra-day input[type="checkbox"], .holiday-double input[type="checkbox"] { width: 28px; height: 28px; accent-color: #facc15; cursor: pointer; }
+    .holiday-double input[type="checkbox"] { accent-color: #f87171; }
+    .extra-day label, .holiday-double label { cursor: pointer; }
+    .day-row { font-size: 15px; margin: 8px 0; padding: 8px; background: #111; border-radius: 8px; border-left: 4px solid #4ade80; }
+    .edit-btn { background: #3b82f6; color: #fff; border: none; border-radius: 4px; padding: 2px 8px; font-size: 13px; margin-left: 8px; cursor: pointer; }
+    .edit-modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); z-index: 2000; align-items: center; justify-content: center; }
+    .edit-modal.show { display: flex; }
+    .edit-box { background: #1a1a1a; padding: 20px; border-radius: 12px; border: 2px solid #4ade80; max-width: 420px; width: 92%; }
+    .edit-box h3 { color: #FFD700; margin-bottom: 12px; }
+    .edit-box label { display: block; margin: 10px 0; font-size: 16px; }
+    .edit-box input[type="datetime-local"] { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #555; background: #0d0d0d; color: #fff; font-size: 16px; }
+    .edit-box input[type="checkbox"] { width: 22px; height: 22px; margin-right: 8px; }
+    .edit-actions { display: flex; gap: 10px; margin-top: 16px; }
+    .edit-actions button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .save-edit { background: #22c55e; color: #fff; }
+    .cancel-edit { background: #555; color: #fff; }
+    .version { color: #FFD700; font-size: 12px; text-align: center; padding: 8px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Time Clock</h1>
+    <a href="index.html">&larr; Back</a>
+  </div>
+
+  <div class="timers">
+    <button class="timer-btn" id="break-btn">15-Min Break</button>
+    <button class="timer-btn" id="lunch-btn">30-Min Lunch</button>
+  </div>
+
+  <div class="rates">
+    <label>Base Rate $ <input type="number" id="base-rate" step="0.01" value="38.17"></label>
+    <label>Premium +$ <input type="number" id="premium-rate" step="0.01" value="7.00"></label>
+    <label>Holiday <select id="holiday-select">
+      <option value="">None</option>
+      <option value="New Year's Day">New Year's Day</option>
+      <option value="Martin Luther King Jr. Day">MLK Day</option>
+      <option value="Presidents' Day">Presidents' Day</option>
+      <option value="Memorial Day">Memorial Day</option>
+      <option value="Independence Day">Independence Day</option>
+      <option value="Labor Day">Labor Day</option>
+      <option value="Thanksgiving Day">Thanksgiving</option>
+      <option value="Christmas Day">Christmas Day</option>
+      <option value="New Year's Eve">New Year's Eve</option>
+    </select></label>
+  </div>
+
+  <div class="clock-section">
+    <div class="status" id="status">Clocked Out</div>
+    <div class="running" id="running">0:00</div>
+    <div class="extra-day">
+      <input type="checkbox" id="extra-day">
+      <label for="extra-day">Extra Day (all hours at 1.5x)</label>
+    </div>
+    <div class="holiday-double">
+      <input type="checkbox" id="holiday-double">
+      <label for="holiday-double">Holiday Worked (all hours at 2x)</label>
+    </div>
+    <button class="big-btn clock-in" id="clock-btn">Clock In</button>
+    <button class="big-btn new-week" id="new-week-btn">Start New Week</button>
+  </div>
+
+  <div class="totals">
+    <h3>Today</h3>
+    <p id="today-hours">0.00 hours</p>
+    <p id="today-pay">Gross: $0.00</p>
+    <h3 style="margin-top:12px;">This Week</h3>
+    <p id="week-hours">0.00 hours</p>
+    <p id="week-pay">Gross: $0.00</p>
+    <p id="holiday-note" style="font-size:15px;color:#facc15;margin-top:6px;"></p>
+    <p style="font-size:14px;color:#888;margin-top:8px;">30-minute lunch deducted automatically each day • Gross only • Today resets after 9 hrs off</p>
+    <button class="big-btn pdf-btn" id="pdf-btn">Download Weekly PDF</button>
+  </div>
+
+  <div class="totals" id="daily-breakdown">
+    <h3>Daily Breakdown</h3>
+    <div id="breakdown-list"></div>
+  </div>
+
+  <div class="totals" id="daily-log" style="margin-top:0;">
+    <h3>Daily Clock In / Out</h3>
+    <div id="log-list" style="font-size:15px;line-height:1.6;"></div>
+  </div>
+
+  <div class="edit-modal" id="edit-modal">
+    <div class="edit-box">
+      <h3>Edit Punch</h3>
+      <label>Clock In<br><input type="datetime-local" id="edit-in"></label>
+      <label>Clock Out<br><input type="datetime-local" id="edit-out"></label>
+      <label><input type="checkbox" id="edit-extra"> Extra Day (all hours at 1.5x)</label>
+      <label><input type="checkbox" id="edit-holiday"> Holiday Worked (all hours at 2x)</label>
+      <div class="edit-actions">
+        <button class="save-edit" id="save-edit">Save Changes</button>
+        <button class="cancel-edit" id="cancel-edit">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="version">12.10.26 V0.11</div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    var firebaseConfig = {
+      apiKey: "AIzaSyDVSN_ZqKIkzlTbFgOkCrze8F6zIHuFho4",
+      authDomain: "bid-day-chat.firebaseapp.com",
+      databaseURL: "https://bid-day-chat-default-rtdb.firebaseio.com",
+      projectId: "bid-day-chat",
+      storageBucket: "bid-day-chat.firebasestorage.app",
+      messagingSenderId: "484760625011",
+      appId: "1:484760625011:web:5423a150cc158e8692af06"
+    };
+    try { firebase.initializeApp(firebaseConfig); } catch(e) {}
+    var auth = firebase.auth();
+    var db = firebase.database();
+    var myUid = null;
+    var clockedIn = false;
+    var clockInTime = 0;
+    var weekStart = 0;
+    var days = {};
+    var punches = {};
+    var baseRate = 38.17;
+    var premiumRate = 7;
+    var selectedHoliday = "";
+    var timerInterval = null;
+    var breakTimer = null;
+    var lunchTimer = null;
+    var NINE_HOURS = 9 * 3600000;
+
+    function pad(n) { return n < 10 ? "0" + n : n; }
+    function formatTime(ms) {
+      var s = Math.floor(ms / 1000);
+      var h = Math.floor(s / 3600);
+      var m = Math.floor((s % 3600) / 60);
+      return h + ":" + pad(m);
+    }
+    function hoursFromMs(ms) { return Math.round((ms / 3600000) * 100) / 100; }
+    function money(n) { return "$" + (Math.round(n * 100) / 100).toFixed(2); }
+
+    function getLastClockOut() {
+      var last = 0;
+      for (var date in punches) {
+        var list = punches[date] || [];
+        list.forEach(function(p) {
+          if (p.out && p.out > last) last = p.out;
+        });
+      }
+      return last;
+    }
+
+    function premiumOverlapMs(start, end) {
+      if (end <= start) return 0;
+      var premMs = 0;
+      var cur = start;
+      while (cur < end) {
+        var d = new Date(cur);
+        var day = d.getDay();
+        var hour = d.getHours();
+        var nextWindowStart = null;
+        var nextWindowEnd = null;
+        if (day === 6 && hour >= 18) {
+          nextWindowStart = cur;
+          var sun6pm = new Date(d);
+          sun6pm.setDate(d.getDate() + 1);
+          sun6pm.setHours(18, 0, 0, 0);
+          nextWindowEnd = sun6pm.getTime();
+        } else if (day === 0 && hour < 18) {
+          nextWindowStart = cur;
+          var sun6pm2 = new Date(d);
+          sun6pm2.setHours(18, 0, 0, 0);
+          nextWindowEnd = sun6pm2.getTime();
+        } else {
+          var nextSat = new Date(d);
+          var daysToSat = (6 - day + 7) % 7;
+          if (daysToSat === 0 && hour < 18) daysToSat = 7;
+          nextSat.setDate(d.getDate() + daysToSat);
+          nextSat.setHours(18, 0, 0, 0);
+          nextWindowStart = nextSat.getTime();
+          var nextSun = new Date(nextSat);
+          nextSun.setDate(nextSat.getDate() + 1);
+          nextSun.setHours(18, 0, 0, 0);
+          nextWindowEnd = nextSun.getTime();
+        }
+        if (nextWindowStart >= end) break;
+        var overlapStart = Math.max(cur, nextWindowStart);
+        var overlapEnd = Math.min(end, nextWindowEnd);
+        if (overlapEnd > overlapStart) premMs += overlapEnd - overlapStart;
+        cur = nextWindowEnd;
+        if (cur >= end) break;
+      }
+      return premMs;
+    }
+
+    function getDayHours(dateKey) {
+      var ms = days[dateKey] || 0;
+      if (clockedIn) {
+        var inKey = new Date(clockInTime).toISOString().slice(0,10);
+        if (inKey === dateKey) ms += Date.now() - clockInTime;
+      }
+      var hrs = hoursFromMs(ms);
+      return Math.max(0, hrs - (hrs > 0 ? 0.5 : 0));
+    }
+
+    function isExtraDay(dateKey) {
+      var list = punches[dateKey] || [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].extraDay) return true;
+      }
+      if (clockedIn && new Date(clockInTime).toISOString().slice(0,10) === dateKey) {
+        return document.getElementById("extra-day").checked;
+      }
+      return false;
+    }
+
+    function isHolidayDouble(dateKey) {
+      var list = punches[dateKey] || [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].holidayDouble) return true;
+      }
+      if (clockedIn && new Date(clockInTime).toISOString().slice(0,10) === dateKey) {
+        return document.getElementById("holiday-double").checked;
+      }
+      return false;
+    }
+
+    function calcDayPay(dateKey) {
+      var hrs = getDayHours(dateKey);
+      if (hrs <= 0) return { hrs: 0, straight: 0, ot: 0, premium: 0, total: 0, extra: false, holidayDouble: false };
+      var extra = isExtraDay(dateKey);
+      var holidayDouble = isHolidayDouble(dateKey);
+      var rate = baseRate;
+      var otRate = baseRate * 1.5;
+      var doubleRate = baseRate * 2;
+      var straightHrs = 0, otHrs = 0, doubleHrs = 0, premHrs = 0;
+      if (holidayDouble) {
+        doubleHrs = hrs;
+      } else if (extra) {
+        otHrs = hrs;
+      } else {
+        straightHrs = Math.min(hrs, 8);
+        otHrs = Math.max(0, hrs - 8);
+      }
+      var list = punches[dateKey] || [];
+      var premMs = 0;
+      var totalMs = 0;
+      list.forEach(function(p) {
+        var start = p.in;
+        var end = p.out || (clockedIn && new Date(clockInTime).toISOString().slice(0,10) === dateKey ? Date.now() : start);
+        if (end > start) {
+          totalMs += end - start;
+          premMs += premiumOverlapMs(start, end);
+        }
+      });
+      if (totalMs > 0) premHrs = hrs * (premMs / totalMs);
+      var straightPay = straightHrs * rate;
+      var otPay = otHrs * otRate;
+      var doublePay = doubleHrs * doubleRate;
+      var premPay = premHrs * premiumRate;
+      var total = straightPay + otPay + doublePay + premPay;
+      return { hrs: hrs, straight: straightPay, ot: otPay, premium: premPay, total: total, extra: extra, holidayDouble: holidayDouble };
+    }
+
+    function updateDisplay() {
+      document.getElementById("status").textContent = clockedIn ? "Clocked In" : "Clocked Out";
+      document.getElementById("clock-btn").textContent = clockedIn ? "Clock Out" : "Clock In";
+      document.getElementById("clock-btn").className = "big-btn " + (clockedIn ? "clock-out" : "clock-in");
+      if (clockedIn) {
+        document.getElementById("running").textContent = formatTime(Date.now() - clockInTime);
+      } else {
+        document.getElementById("running").textContent = "0:00";
+      }
+      baseRate = parseFloat(document.getElementById("base-rate").value) || 38.17;
+      premiumRate = parseFloat(document.getElementById("premium-rate").value) || 7;
+      selectedHoliday = document.getElementById("holiday-select").value || "";
+      calcTotals();
+      renderLog();
+      renderBreakdown();
+    }
+
+    function formatClock(ts) {
+      if (!ts) return "--";
+      var d = new Date(ts);
+      var h = d.getHours() % 12 || 12;
+      var m = d.getMinutes();
+      return h + ":" + pad(m) + " " + (d.getHours() >= 12 ? "PM" : "AM");
+    }
+
+    function renderLog() {
+      var el = document.getElementById("log-list");
+      if (!el) return;
+      var keys = Object.keys(punches).sort().reverse();
+      if (!keys.length) { el.innerHTML = "<div style='color:#888'>No punches yet</div>"; return; }
+      var html = "";
+      keys.forEach(function(date) {
+        var list = punches[date] || [];
+        html += "<div style='margin-bottom:8px;'><strong>" + date + "</strong><br>";
+        list.forEach(function(p, i) {
+          var extra = p.extraDay ? " (Extra Day)" : "";
+          var hol = p.holidayDouble ? " (Holiday 2x)" : "";
+          html += "In: " + formatClock(p.in) + " &nbsp; Out: " + formatClock(p.out) + extra + hol;
+          html += " <button class='edit-btn' data-date='" + date + "' data-idx='" + i + "'>Edit</button><br>";
+        });
+        html += "</div>";
+      });
+      el.innerHTML = html;
+    }
+
+    function renderBreakdown() {
+      var el = document.getElementById("breakdown-list");
+      if (!el) return;
+      var keys = Object.keys(days).concat(clockedIn ? [new Date().toISOString().slice(0,10)] : []).filter(function(v,i,a){return a.indexOf(v)===i;}).sort().reverse();
+      if (!keys.length) { el.innerHTML = "<div style='color:#888'>No days yet</div>"; return; }
+      var html = "";
+      keys.forEach(function(date) {
+        var pay = calcDayPay(date);
+        if (pay.hrs <= 0) return;
+        html += "<div class='day-row'>";
+        html += "<strong>" + date + "</strong> &nbsp; " + pay.hrs.toFixed(2) + " hrs";
+        if (pay.holidayDouble) html += " &nbsp; <span style='color:#f87171'>HOLIDAY 2x</span>";
+        else if (pay.extra) html += " &nbsp; <span style='color:#facc15'>EXTRA DAY</span>";
+        html += "<br>Straight: " + money(pay.straight) + " &nbsp; OT: " + money(pay.ot) + " &nbsp; Prem: " + money(pay.premium);
+        html += "<br><strong>Day Gross: " + money(pay.total) + "</strong>";
+        html += "</div>";
+      });
+      el.innerHTML = html || "<div style='color:#888'>No pay data yet</div>";
+    }
+
+    function calcTotals() {
+      var todayKey = new Date().toISOString().slice(0,10);
+      var todayPay = calcDayPay(todayKey);
+      document.getElementById("today-hours").textContent = todayPay.hrs.toFixed(2) + " hours";
+      document.getElementById("today-pay").textContent = "Gross: " + money(todayPay.total);
+
+      var weekHrs = 0;
+      var weekPay = 0;
+      var allKeys = Object.keys(days);
+      if (clockedIn) {
+        var inKey = new Date(clockInTime).toISOString().slice(0,10);
+        if (allKeys.indexOf(inKey) === -1) allKeys.push(inKey);
+      }
+      allKeys.forEach(function(d) {
+        var dayStart = new Date(d + "T00:00:00").getTime();
+        if (dayStart >= weekStart || d >= new Date(weekStart).toISOString().slice(0,10)) {
+          var pay = calcDayPay(d);
+          weekHrs += pay.hrs;
+          weekPay += pay.total;
+        }
+      });
+
+      var holidayPay = 0;
+      var note = "";
+      if (selectedHoliday) {
+        holidayPay = 8 * baseRate;
+        weekPay += holidayPay;
+        note = selectedHoliday + " +8 hrs = " + money(holidayPay);
+      }
+      document.getElementById("week-hours").textContent = weekHrs.toFixed(2) + " hours" + (selectedHoliday ? " + 8 holiday" : "");
+      document.getElementById("week-pay").textContent = "Gross: " + money(weekPay);
+      document.getElementById("holiday-note").textContent = note;
+    }
+
+    var pendingSync = false;
+    function saveLocal() {
+      try {
+        var state = {
+          clockedIn: clockedIn,
+          clockInTime: clockInTime,
+          weekStart: weekStart,
+          days: days,
+          punches: punches,
+          baseRate: baseRate,
+          premiumRate: premiumRate,
+          selectedHoliday: selectedHoliday
+        };
+        localStorage.setItem("timeclock_offline_" + (myUid || "guest"), JSON.stringify(state));
+        pendingSync = true;
+        updatePendingIndicator();
+      } catch(e) {}
+    }
+    function loadLocal() {
+      try {
+        var raw = localStorage.getItem("timeclock_offline_" + (myUid || "guest"));
+        if (raw) {
+          var state = JSON.parse(raw);
+          clockedIn = !!state.clockedIn;
+          clockInTime = state.clockInTime || 0;
+          weekStart = state.weekStart || Date.now();
+          days = state.days || {};
+          punches = state.punches || {};
+          baseRate = state.baseRate || 38.17;
+          premiumRate = state.premiumRate || 7;
+          selectedHoliday = state.selectedHoliday || "";
+          document.getElementById("base-rate").value = baseRate;
+          document.getElementById("premium-rate").value = premiumRate;
+          document.getElementById("holiday-select").value = selectedHoliday;
+          return true;
+        }
+      } catch(e) {}
+      return false;
+    }
+    function updatePendingIndicator() {
+      var el = document.getElementById("pending-indicator");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "pending-indicator";
+        el.style.cssText = "position:fixed;bottom:10px;right:10px;background:#f59e0b;color:#000;padding:6px 10px;border-radius:6px;font-size:13px;font-weight:700;z-index:999;";
+        document.body.appendChild(el);
+      }
+      el.textContent = pendingSync ? "Pending upload..." : "";
+      el.style.display = pendingSync ? "block" : "none";
+    }
+    function trySync() {
+      if (!myUid || !pendingSync) return;
+      if (navigator.onLine) {
+        save();
+        pendingSync = false;
+        updatePendingIndicator();
+        localStorage.removeItem("timeclock_offline_" + myUid);
+      }
+    }
+    setInterval(trySync, 30000);
+    window.addEventListener("online", trySync);
+
+    function save() {
+      saveLocal();
+      if (!myUid) return;
+      db.ref("timeclock/" + myUid).set({
+        clockedIn: clockedIn,
+        clockInTime: clockInTime,
+        weekStart: weekStart,
+        days: days,
+        punches: punches,
+        baseRate: baseRate,
+        premiumRate: premiumRate,
+        selectedHoliday: selectedHoliday
+      });
+    }
+
+    function backfillMissingOuts() {
+      if (clockedIn) return;
+      var changed = false;
+      for (var dateKey in punches) {
+        var list = punches[dateKey] || [];
+        var dayMs = days[dateKey] || 0;
+        if (dayMs <= 0) continue;
+        list.forEach(function(p) {
+          if (p.out == null && p.in) {
+            p.out = p.in + dayMs;
+            changed = true;
+          }
+        });
+      }
+      if (changed) save();
+    }
+
+    function correctTodayIfNeeded() {
+      var today = "2026-12-08";
+      if (myUid === "9Z4FrTgwYfWYfP4s6a6Og6ttcvp2") {
+        var todayPunches = punches[today] || [];
+        var hasExtra = todayPunches.some(function(p){ return p.extraDay; });
+        if (!hasExtra && todayPunches.length) {
+          todayPunches.forEach(function(p){ p.extraDay = true; });
+          save();
+        }
+      }
+    }
+
+    function load() {
+      if (!myUid) return;
+      db.ref("timeclock/" + myUid).once("value").then(function(snap) {
+        var v = snap.val() || {};
+        clockedIn = !!v.clockedIn;
+        clockInTime = v.clockInTime || 0;
+        weekStart = v.weekStart || Date.now();
+        days = v.days || {};
+        punches = v.punches || {};
+        baseRate = v.baseRate || 38.17;
+        premiumRate = v.premiumRate || 7;
+        selectedHoliday = v.selectedHoliday || "";
+        document.getElementById("base-rate").value = baseRate;
+        document.getElementById("premium-rate").value = premiumRate;
+        document.getElementById("holiday-select").value = selectedHoliday;
+        if (loadLocal()) pendingSync = true;
+        backfillMissingOuts();
+        correctTodayIfNeeded();
+        updateDisplay();
+        updatePendingIndicator();
+        if (clockedIn) startTick();
+      });
+    }
+
+    function startTick() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(updateDisplay, 1000);
+    }
+
+    document.getElementById("clock-btn").addEventListener("click", function() {
+      if (!myUid) return;
+      var now = Date.now();
+      if (!clockedIn) {
+        var todayKey = new Date(now).toISOString().slice(0,10);
+        var lastOut = getLastClockOut();
+        if (lastOut && (now - lastOut) >= NINE_HOURS) {
+          days[todayKey] = 0;
+        }
+        clockedIn = true;
+        clockInTime = now;
+        if (!punches[todayKey]) punches[todayKey] = [];
+        punches[todayKey].push({
+          in: clockInTime,
+          out: null,
+          extraDay: document.getElementById("extra-day").checked,
+          holidayDouble: document.getElementById("holiday-double").checked
+        });
+        startTick();
+      } else {
+        var inKey = new Date(clockInTime).toISOString().slice(0,10);
+        var worked = now - clockInTime;
+        days[inKey] = (days[inKey] || 0) + worked;
+        if (punches[inKey] && punches[inKey].length) {
+          var lastPunch = punches[inKey][punches[inKey].length - 1];
+          if (lastPunch.out == null) {
+            lastPunch.out = now;
+          }
+        }
+        clockedIn = false;
+        clockInTime = 0;
+        if (timerInterval) clearInterval(timerInterval);
+      }
+      save();
+      updateDisplay();
+    });
+
+    document.getElementById("new-week-btn").addEventListener("click", function() {
+      if (!confirm("Start a new week? This will close the current week totals.")) return;
+      weekStart = Date.now();
+      days = {};
+      selectedHoliday = "";
+      document.getElementById("holiday-select").value = "";
+      if (clockedIn) {
+        clockedIn = false;
+        clockInTime = 0;
+        if (timerInterval) clearInterval(timerInterval);
+      }
+      save();
+      updateDisplay();
+    });
+
+    document.getElementById("base-rate").addEventListener("change", save);
+    document.getElementById("premium-rate").addEventListener("change", save);
+    document.getElementById("holiday-select").addEventListener("change", function() {
+      selectedHoliday = this.value || "";
+      save();
+      updateDisplay();
+    });
+
+    function startTimer(btnId, label, minutes) {
+      var btn = document.getElementById(btnId);
+      var end = Date.now() + minutes * 60000;
+      btn.classList.add("running");
+      if (btnId === "break-btn" && breakTimer) clearInterval(breakTimer);
+      if (btnId === "lunch-btn" && lunchTimer) clearInterval(lunchTimer);
+      var iv = setInterval(function() {
+        var left = end - Date.now();
+        if (left <= 0) {
+          clearInterval(iv);
+          btn.textContent = label + " Done";
+          btn.classList.remove("running");
+          setTimeout(function() { btn.textContent = label; }, 3000);
+          return;
+        }
+        var m = Math.floor(left / 60000);
+        var s = Math.floor((left % 60000) / 1000);
+        btn.textContent = label + " " + m + ":" + pad(s);
+      }, 500);
+      if (btnId === "break-btn") breakTimer = iv; else lunchTimer = iv;
+    }
+
+    document.getElementById("break-btn").addEventListener("click", function() {
+      startTimer("break-btn", "15-Min Break", 15);
+    });
+    document.getElementById("lunch-btn").addEventListener("click", function() {
+      startTimer("lunch-btn", "30-Min Lunch", 30);
+    });
+
+    document.getElementById("pdf-btn").addEventListener("click", function() {
+      var jsPDF = window.jspdf.jsPDF;
+      var doc = new jsPDF();
+      doc.setFontSize(18);
+      doc.text("Weekly Time Clock Summary - Gross", 20, 20);
+      doc.setFontSize(12);
+      var y = 35;
+      doc.text("Base Rate: " + money(baseRate) + "  Premium: +" + money(premiumRate), 20, y);
+      y += 10;
+      var weekHrs = 0, weekPay = 0;
+      var keys = Object.keys(days).sort();
+      keys.forEach(function(d) {
+        var pay = calcDayPay(d);
+        if (pay.hrs > 0) {
+          var tag = pay.holidayDouble ? " (Holiday 2x)" : (pay.extra ? " (Extra)" : "");
+          doc.text(d + ": " + pay.hrs.toFixed(2) + " hrs  Gross " + money(pay.total) + tag, 20, y);
+          y += 8;
+          weekHrs += pay.hrs;
+          weekPay += pay.total;
+        }
+      });
+      if (selectedHoliday) {
+        var holPay = 8 * baseRate;
+        doc.text(selectedHoliday + " (Holiday Pay): 8.00 hrs  Gross " + money(holPay), 20, y);
+        y += 8;
+        weekPay += holPay;
+        weekHrs += 8;
+      }
+      y += 5;
+      doc.setFontSize(14);
+      doc.text("Week Total: " + weekHrs.toFixed(2) + " hrs   Gross " + money(weekPay), 20, y);
+      doc.save("weekly-timeclock-" + new Date().toISOString().slice(0,10) + ".pdf");
+    });
+
+    function toLocalDatetime(ts) {
+      if (!ts) return "";
+      var d = new Date(ts);
+      return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+    }
+
+    function recalcDay(dateKey) {
+      var list = punches[dateKey] || [];
+      var totalMs = 0;
+      list.forEach(function(p) {
+        if (p.in && p.out && p.out > p.in) {
+          totalMs += (p.out - p.in);
+        }
+      });
+      days[dateKey] = totalMs;
+    }
+
+    var editingDate = null;
+    var editingIdx = null;
+
+    function openEdit(date, idx) {
+      editingDate = date;
+      editingIdx = idx;
+      var p = punches[date][idx];
+      document.getElementById("edit-in").value = toLocalDatetime(p.in);
+      document.getElementById("edit-out").value = toLocalDatetime(p.out);
+      document.getElementById("edit-extra").checked = !!p.extraDay;
+      document.getElementById("edit-holiday").checked = !!p.holidayDouble;
+      document.getElementById("edit-modal").classList.add("show");
+    }
+
+    function closeEdit() {
+      document.getElementById("edit-modal").classList.remove("show");
+      editingDate = null;
+      editingIdx = null;
+    }
+
+    document.getElementById("log-list").addEventListener("click", function(e) {
+      if (e.target.classList.contains("edit-btn")) {
+        var date = e.target.getAttribute("data-date");
+        var idx = parseInt(e.target.getAttribute("data-idx"), 10);
+        openEdit(date, idx);
+      }
+    });
+
+    document.getElementById("cancel-edit").addEventListener("click", closeEdit);
+
+    document.getElementById("save-edit").addEventListener("click", function() {
+      if (editingDate == null || editingIdx == null) return;
+      var inVal = document.getElementById("edit-in").value;
+      var outVal = document.getElementById("edit-out").value;
+      if (!inVal) { alert("Clock In time is required"); return; }
+      var newIn = new Date(inVal).getTime();
+      var newOut = outVal ? new Date(outVal).getTime() : null;
+      if (newOut && newOut <= newIn) { alert("Clock Out must be after Clock In"); return; }
+      var p = punches[editingDate][editingIdx];
+      p.in = newIn;
+      p.out = newOut;
+      p.extraDay = document.getElementById("edit-extra").checked;
+      p.holidayDouble = document.getElementById("edit-holiday").checked;
+      recalcDay(editingDate);
+      closeEdit();
+      save();
+      updateDisplay();
+    });
+
+    document.getElementById("edit-modal").addEventListener("click", function(e) {
+      if (e.target.id === "edit-modal") closeEdit();
+    });
+
+    auth.onAuthStateChanged(function(user) {
+      if (user) {
+        myUid = user.uid;
+        load();
+      }
+    });
+  </script>
+</body>
+</html>
