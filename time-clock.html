@@ -126,6 +126,7 @@
       <label>Clock Out<br><input type="datetime-local" id="edit-out"></label>
       <label><input type="checkbox" id="edit-extra"> Extra Day (all hours at 1.5x)</label>
       <label><input type="checkbox" id="edit-holiday"> Holiday Worked (all hours at 2x)</label>
+      <label>Manual Premium Hours (overrides auto)<br><input type="number" id="edit-prem-hrs" step="0.01" min="0" placeholder="leave blank for automatic" style="width:100%;padding:8px;border-radius:6px;border:1px solid #555;background:#0d0d0d;color:#fff;font-size:16px;"></label>
       <div class="edit-actions">
         <button class="save-edit" id="save-edit">Save Changes</button>
         <button class="cancel-edit" id="cancel-edit">Cancel</button>
@@ -133,7 +134,7 @@
     </div>
   </div>
 
-  <div class="version">12.12.26 V0.13</div>
+  <div class="version">12.13.26 V0.14</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -194,42 +195,24 @@
     function premiumOverlapMs(start, end) {
       if (end <= start) return 0;
       var premMs = 0;
-      var cur = start;
-      while (cur < end) {
-        var d = new Date(cur);
-        var day = d.getDay();
-        var hour = d.getHours();
-        var nextWindowStart = null;
-        var nextWindowEnd = null;
-        if (day === 6 && hour >= 18) {
-          nextWindowStart = cur;
-          var sun6pm = new Date(d);
-          sun6pm.setDate(d.getDate() + 1);
-          sun6pm.setHours(18, 0, 0, 0);
-          nextWindowEnd = sun6pm.getTime();
-        } else if (day === 0 && hour < 18) {
-          nextWindowStart = cur;
-          var sun6pm2 = new Date(d);
-          sun6pm2.setHours(18, 0, 0, 0);
-          nextWindowEnd = sun6pm2.getTime();
-        } else {
-          var nextSat = new Date(d);
-          var daysToSat = (6 - day + 7) % 7;
-          if (daysToSat === 0 && hour < 18) daysToSat = 7;
-          nextSat.setDate(d.getDate() + daysToSat);
-          nextSat.setHours(18, 0, 0, 0);
-          nextWindowStart = nextSat.getTime();
-          var nextSun = new Date(nextSat);
-          nextSun.setDate(nextSat.getDate() + 1);
-          nextSun.setHours(18, 0, 0, 0);
-          nextWindowEnd = nextSun.getTime();
+      // Premium window: every Saturday 6:00 PM to Sunday 6:00 PM
+      var sat = new Date(start);
+      var daysBack = (sat.getDay() + 1) % 7; // days since last Saturday
+      sat.setDate(sat.getDate() - daysBack);
+      sat.setHours(18, 0, 0, 0);
+      // If this window ends before start, move to next
+      if (sat.getTime() + 24 * 3600000 <= start) {
+        sat.setDate(sat.getDate() + 7);
+      }
+      while (sat.getTime() < end) {
+        var winStart = sat.getTime();
+        var winEnd = winStart + 24 * 3600000;
+        var overlapStart = Math.max(start, winStart);
+        var overlapEnd = Math.min(end, winEnd);
+        if (overlapEnd > overlapStart) {
+          premMs += overlapEnd - overlapStart;
         }
-        if (nextWindowStart >= end) break;
-        var overlapStart = Math.max(cur, nextWindowStart);
-        var overlapEnd = Math.min(end, nextWindowEnd);
-        if (overlapEnd > overlapStart) premMs += overlapEnd - overlapStart;
-        cur = nextWindowEnd;
-        if (cur >= end) break;
+        sat.setDate(sat.getDate() + 7);
       }
       return premMs;
     }
@@ -306,6 +289,16 @@
         }
       }
       if (totalMs > 0) premHrs = hrs * (premMs / totalMs);
+      // Manual premium hours override (sum from punches if set)
+      var manualPrem = 0;
+      var hasManual = false;
+      list.forEach(function(p) {
+        if (p.manualPremHrs != null && !isNaN(p.manualPremHrs)) {
+          manualPrem += parseFloat(p.manualPremHrs);
+          hasManual = true;
+        }
+      });
+      if (hasManual) premHrs = Math.max(0, manualPrem);
       var straightPay = straightHrs * rate;
       var otPay = otHrs * otRate;
       var doublePay = doubleHrs * doubleRate;
@@ -351,7 +344,8 @@
         list.forEach(function(p, i) {
           var extra = p.extraDay ? " (Extra Day)" : "";
           var hol = p.holidayDouble ? " (Holiday 2x)" : "";
-          html += "In: " + formatClock(p.in) + " &nbsp; Out: " + formatClock(p.out) + extra + hol;
+          var manPrem = (p.manualPremHrs != null) ? " (Prem Hrs: " + p.manualPremHrs + ")" : "";
+          html += "In: " + formatClock(p.in) + " &nbsp; Out: " + formatClock(p.out) + extra + hol + manPrem;
           html += " <button class='edit-btn' data-date='" + date + "' data-idx='" + i + "'>Edit</button><br>";
         });
         html += "</div>";
@@ -404,16 +398,14 @@
       var holidayPay = 0;
       var note = "";
       if (selectedHoliday) {
-        holidayPay = 8 * baseRate;
-        weekPay += holidayPay;
-        note = selectedHoliday + " +8 hrs = " + money(holidayPay);
+        // simplified holiday note
+        note = selectedHoliday + " selected";
       }
-      document.getElementById("week-hours").textContent = weekHrs.toFixed(2) + " hours" + (selectedHoliday ? " + 8 holiday" : "");
+      document.getElementById("week-hours").textContent = weekHrs.toFixed(2) + " hours";
       document.getElementById("week-pay").textContent = "Gross: " + money(weekPay);
       document.getElementById("holiday-note").textContent = note;
     }
 
-    var pendingSync = false;
     function saveLocal() {
       try {
         var state = {
@@ -618,16 +610,19 @@
         var left = end - Date.now();
         if (left <= 0) {
           clearInterval(iv);
-          btn.textContent = label + " Done";
           btn.classList.remove("running");
-          setTimeout(function() { btn.textContent = label; }, 3000);
-          return;
+          btn.textContent = label;
+          alert(label + " finished");
+          if (btnId === "break-btn") breakTimer = null;
+          if (btnId === "lunch-btn") lunchTimer = null;
+        } else {
+          var m = Math.floor(left / 60000);
+          var s = Math.floor((left % 60000) / 1000);
+          btn.textContent = label + " " + m + ":" + pad(s);
         }
-        var m = Math.floor(left / 60000);
-        var s = Math.floor((left % 60000) / 1000);
-        btn.textContent = label + " " + m + ":" + pad(s);
-      }, 500);
-      if (btnId === "break-btn") breakTimer = iv; else lunchTimer = iv;
+      }, 1000);
+      if (btnId === "break-btn") breakTimer = iv;
+      if (btnId === "lunch-btn") lunchTimer = iv;
     }
 
     document.getElementById("break-btn").addEventListener("click", function() {
@@ -637,55 +632,20 @@
       startTimer("lunch-btn", "30-Min Lunch", 30);
     });
 
-    document.getElementById("pdf-btn").addEventListener("click", function() {
-      var jsPDF = window.jspdf.jsPDF;
-      var doc = new jsPDF();
-      doc.setFontSize(18);
-      doc.text("Weekly Time Clock Summary - Gross", 20, 20);
-      doc.setFontSize(12);
-      var y = 35;
-      doc.text("Base Rate: " + money(baseRate) + "  Premium: +" + money(premiumRate), 20, y);
-      y += 10;
-      var weekHrs = 0, weekPay = 0;
-      var keys = Object.keys(days).sort();
-      keys.forEach(function(d) {
-        var pay = calcDayPay(d);
-        if (pay.hrs > 0) {
-          var tag = pay.holidayDouble ? " (Holiday 2x)" : (pay.extra ? " (Extra)" : "");
-          doc.text(d + ": " + pay.hrs.toFixed(2) + " hrs  Gross " + money(pay.total) + tag, 20, y);
-          y += 8;
-          weekHrs += pay.hrs;
-          weekPay += pay.total;
-        }
-      });
-      if (selectedHoliday) {
-        var holPay = 8 * baseRate;
-        doc.text(selectedHoliday + " (Holiday Pay): 8.00 hrs  Gross " + money(holPay), 20, y);
-        y += 8;
-        weekPay += holPay;
-        weekHrs += 8;
-      }
-      y += 5;
-      doc.setFontSize(14);
-      doc.text("Week Total: " + weekHrs.toFixed(2) + " hrs   Gross " + money(weekPay), 20, y);
-      doc.save("weekly-timeclock-" + localDateKey(Date.now()) + ".pdf");
-    });
-
     function toLocalDatetime(ts) {
       if (!ts) return "";
       var d = new Date(ts);
-      return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+      return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
     }
 
     function recalcDay(dateKey) {
       var list = punches[dateKey] || [];
-      var totalMs = 0;
+      var ms = 0;
       list.forEach(function(p) {
-        if (p.in && p.out && p.out > p.in) {
-          totalMs += (p.out - p.in);
-        }
+        if (p.out && p.out > p.in) ms += p.out - p.in;
       });
-      days[dateKey] = totalMs;
+      if (ms > 0) days[dateKey] = ms;
+      else delete days[dateKey];
     }
 
     var editingDate = null;
@@ -699,6 +659,7 @@
       document.getElementById("edit-out").value = toLocalDatetime(p.out);
       document.getElementById("edit-extra").checked = !!p.extraDay;
       document.getElementById("edit-holiday").checked = !!p.holidayDouble;
+      document.getElementById("edit-prem-hrs").value = (p.manualPremHrs != null) ? p.manualPremHrs : "";
       document.getElementById("edit-modal").classList.add("show");
     }
 
@@ -733,6 +694,8 @@
       p.out = newOut;
       p.extraDay = document.getElementById("edit-extra").checked;
       p.holidayDouble = document.getElementById("edit-holiday").checked;
+      var premVal = document.getElementById("edit-prem-hrs").value;
+      p.manualPremHrs = (premVal === "" || premVal == null) ? null : parseFloat(premVal);
       if (newDate !== oldDate) {
         punches[oldDate].splice(editingIdx, 1);
         if (punches[oldDate].length === 0) delete punches[oldDate];
@@ -761,4 +724,3 @@
   </script>
 </body>
 </html>
-
