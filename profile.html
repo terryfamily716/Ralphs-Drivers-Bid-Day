@@ -10,7 +10,11 @@
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 16px; }
-    .card { width: 100%; max-width: 480px; background: #0d0d0d; border: 3px solid #facc15; border-radius: 12px; padding: 24px; margin-top: 20px; }
+    .points-banner { width: 100%; max-width: 480px; background: #0d0d0d; border: 3px solid #facc15; border-radius: 12px; padding: 16px; text-align: center; margin-bottom: 16px; }
+    .points-label { font-size: 14px; color: #aaa; margin-bottom: 4px; }
+    .points-total { font-size: 36px; font-weight: 800; color: #FFD700; }
+    .points-note { font-size: 12px; color: #888; margin-top: 4px; }
+    .card { width: 100%; max-width: 480px; background: #0d0d0d; border: 3px solid #facc15; border-radius: 12px; padding: 24px; }
     h1 { font-size: clamp(22px, 5vw, 28px); text-align: center; color: #facc15; margin-bottom: 8px; }
     .sub { text-align: center; color: #aaa; font-size: 14px; margin-bottom: 20px; }
     .field { margin-bottom: 14px; }
@@ -29,6 +33,11 @@
   </style>
 </head>
 <body>
+  <div class="points-banner" id="points-banner" style="display:none;">
+    <div class="points-label">Attendance Points (rolling 1 year)</div>
+    <div class="points-total" id="profile-points">0</div>
+    <div class="points-note">Tap Menu → Attendance Tracker to log or view</div>
+  </div>
   <div class="card">
     <h1>Create / Update Your Driver Profile</h1>
     <p class="sub">First and last name required. Then subscribe to unlock tools.</p>
@@ -49,7 +58,7 @@
     <p class="note">After saving you'll be sent to the subscription page (7-day free trial then $3.99/month). Administrator reviews and approves profiles.</p>
   </div>
   <a class="back" href="index.html">&larr; Back to Bid Day Live</a>
-  <div class="version">12.08.26 V0.05</div>
+  <div class="version">12.14.26 V0.06</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -76,6 +85,23 @@
       m.className = "msg " + (isError ? "error" : "success");
     }
 
+    function loadPoints(uid) {
+      db.ref("attendance/" + uid).once("value").then(function(snap) {
+        var events = snap.val() || {};
+        var now = Date.now();
+        var yearAgo = now - 365 * 24 * 60 * 60 * 1000;
+        var total = 0;
+        Object.keys(events).forEach(function(dateKey) {
+          var ev = events[dateKey];
+          if (ev && ev.timestamp && ev.timestamp >= yearAgo) {
+            total += (ev.points || 0);
+          }
+        });
+        document.getElementById("profile-points").textContent = total % 1 === 0 ? total : total.toFixed(1);
+        document.getElementById("points-banner").style.display = "block";
+      });
+    }
+
     auth.onAuthStateChanged(function(user) {
       if (!user) {
         showMsg("Please sign in first.", true);
@@ -89,6 +115,7 @@
         if (p.lastName) document.getElementById("lastName").value = p.lastName;
         if (p.email) document.getElementById("email").value = p.email;
       });
+      loadPoints(user.uid);
     });
 
     function submitProfile() {
@@ -129,7 +156,6 @@
           badgeId: existing.badgeId || null,
           lastSeen: existing.lastSeen || null
         };
-        // remove nulls so we don't write them
         Object.keys(profile).forEach(function(k) { if (profile[k] === null) delete profile[k]; });
         return db.ref("profiles/" + uid).update(profile);
       }).then(function() {
