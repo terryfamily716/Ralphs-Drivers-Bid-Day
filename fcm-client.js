@@ -18,7 +18,7 @@ var fcmClient = (function() {
     var btn = document.createElement("button");
     btn.id = "notify-toggle";
     btn.type = "button";
-    btn.style.cssText = "position:absolute;top:8px;right:8px;padding:6px 12px;border-radius:8px;border:2px solid #4ade80;background:#0d0d0d;color:#4ade80;font-size:13px;font-weight:700;cursor:pointer;z-index:20;";
+    btn.style.cssText = "display:block;width:100%;max-width:640px;margin:0 auto 16px;padding:10px 16px;border-radius:8px;border:2px solid #4ade80;background:#0d0d0d;color:#4ade80;font-size:14px;font-weight:700;cursor:pointer;";
     function paint() {
       var on = isOn();
       btn.textContent = on ? "Notifications: ON" : "Notifications: OFF";
@@ -33,8 +33,7 @@ var fcmClient = (function() {
         initMessaging();
       }
     });
-    banner.style.position = "relative";
-    banner.appendChild(btn);
+    banner.parentNode.insertBefore(btn, banner);
     paint();
   }
 
