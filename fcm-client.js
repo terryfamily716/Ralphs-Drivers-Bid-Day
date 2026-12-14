@@ -1,8 +1,45 @@
 var fcmClient = (function() {
   var messaging = null;
   var vapidKey = "BEvaQu-R9OCn0qUOq7geCC7w56lTTKp1n76A4uX10FJQRSQLwD8uvRTZN7EBoV6Da5tnkeOhfhT5-N-4DDq6TUo";
+  var STORAGE_KEY = "bidday_notifications";
 
-  function init() {
+  function isOn() {
+    var v = localStorage.getItem(STORAGE_KEY);
+    return v === null ? true : v === "on";
+  }
+
+  function setOn(on) {
+    localStorage.setItem(STORAGE_KEY, on ? "on" : "off");
+  }
+
+  function injectToggle() {
+    var banner = document.getElementById("countdown-banner");
+    if (!banner || document.getElementById("notify-toggle")) return;
+    var btn = document.createElement("button");
+    btn.id = "notify-toggle";
+    btn.type = "button";
+    btn.style.cssText = "position:absolute;top:8px;right:8px;padding:6px 12px;border-radius:8px;border:2px solid #4ade80;background:#0d0d0d;color:#4ade80;font-size:13px;font-weight:700;cursor:pointer;z-index:20;";
+    function paint() {
+      var on = isOn();
+      btn.textContent = on ? "Notifications: ON" : "Notifications: OFF";
+      btn.style.borderColor = on ? "#4ade80" : "#ef4444";
+      btn.style.color = on ? "#4ade80" : "#ef4444";
+    }
+    btn.addEventListener("click", function() {
+      var on = !isOn();
+      setOn(on);
+      paint();
+      if (on) {
+        initMessaging();
+      }
+    });
+    banner.style.position = "relative";
+    banner.appendChild(btn);
+    paint();
+  }
+
+  function initMessaging() {
+    if (!isOn()) return;
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
       console.log("Push not supported");
       return;
@@ -27,6 +64,13 @@ var fcmClient = (function() {
       .catch(function(err) {
         console.error("FCM setup error", err);
       });
+  }
+
+  function init() {
+    injectToggle();
+    if (isOn()) {
+      initMessaging();
+    }
   }
 
   return { init: init };
