@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>Attendance Tracker - Bid Day Live</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; min-height: 100vh; }
+    .header { background: #0d0d0d; border-bottom: 3px solid #ef4444; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+    .header h1 { font-size: clamp(22px, 5vw, 28px); font-weight: 800; color: #facc15; }
+    .header a { color: #60a5fa; text-decoration: none; font-size: 16px; font-weight: 600; }
+    .container { max-width: 640px; margin: 0 auto; padding: 16px; }
+    .points-card { background: #0d0d0d; border: 3px solid #facc15; border-radius: 12px; padding: 20px; text-align: center; margin-bottom: 20px; }
+    .points-label { font-size: 16px; color: #aaa; margin-bottom: 6px; }
+    .points-total { font-size: clamp(40px, 10vw, 56px); font-weight: 800; color: #FFD700; }
+    .points-note { font-size: 13px; color: #888; margin-top: 8px; }
+    .cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .cal-nav button { background: #333; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-size: 18px; cursor: pointer; }
+    .cal-title { font-size: 20px; font-weight: 700; color: #facc15; }
+    .calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 20px; }
+    .cal-day-header { text-align: center; font-size: 12px; color: #888; padding: 6px 0; font-weight: 600; }
+    .cal-day { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #0d0d0d; border: 1px solid #333; border-radius: 6px; cursor: pointer; font-size: 14px; position: relative; }
+    .cal-day:active { background: #1a1a1a; }
+    .cal-day.empty { background: transparent; border: none; cursor: default; }
+    .cal-day.today { border-color: #60a5fa; }
+    .cal-day.has-event { border-color: #facc15; background: #1a1500; }
+    .cal-day .pts { font-size: 10px; color: #facc15; margin-top: 2px; }
+    .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); z-index: 100; padding: 16px; overflow-y: auto; }
+    .modal.open { display: block; }
+    .modal-card { background: #0d0d0d; border: 3px solid #facc15; border-radius: 12px; padding: 20px; max-width: 480px; margin: 40px auto; }
+    .modal-card h2 { font-size: 20px; color: #facc15; margin-bottom: 16px; text-align: center; }
+    .type-btn { display: block; width: 100%; padding: 14px; margin-bottom: 10px; background: #1a1a1a; border: 2px solid #333; border-radius: 8px; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; text-align: left; }
+    .type-btn:active { background: #222; }
+    .type-btn.selected { border-color: #facc15; background: #1a1500; }
+    .type-btn .pts-label { float: right; color: #facc15; }
+    textarea { width: 100%; padding: 10px; background: #1a1a1a; border: 1px solid #444; border-radius: 6px; color: #fff; font-size: 15px; margin-top: 10px; min-height: 70px; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+    .modal-actions button { flex: 1; padding: 14px; border: none; border-radius: 8px; font-weight: 700; font-size: 16px; cursor: pointer; }
+    .save-btn { background: #facc15; color: #000; }
+    .cancel-btn { background: #333; color: #fff; }
+    .delete-btn { background: #ef4444; color: #fff; margin-top: 10px; width: 100%; }
+    .version { color: #FFD700; font-size: 12px; text-align: center; padding: 16px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Attendance Tracker</h1>
+    <a href="index.html">&larr; Back</a>
+  </div>
+  <div class="container">
+    <div class="points-card">
+      <div class="points-label">Current Points (rolling 1 year)</div>
+      <div class="points-total" id="points-total">0</div>
+      <div class="points-note">Points drop off after 365 days</div>
+    </div>
+    <div class="cal-nav">
+      <button onclick="changeMonth(-1)">&larr;</button>
+      <div class="cal-title" id="cal-title"></div>
+      <button onclick="changeMonth(1)">&rarr;</button>
+    </div>
+    <div class="calendar" id="calendar"></div>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="modal-card">
+      <h2 id="modal-date">Select type for date</h2>
+      <div id="type-list"></div>
+      <textarea id="notes" placeholder="Optional notes (what happened)"></textarea>
+      <div class="modal-actions">
+        <button class="cancel-btn" onclick="closeModal()">Cancel</button>
+        <button class="save-btn" onclick="saveEvent()">Save</button>
+      </div>
+      <button class="delete-btn" id="delete-btn" onclick="deleteEvent()" style="display:none;">Delete this entry</button>
+    </div>
+  </div>
+
+  <div class="version">12.14.26 V0.01</div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script>
+    var firebaseConfig = {
+      apiKey: "AIzaSyDVSN_ZqKIkzlTbFgOkCrze8F6zIHuFho4",
+      authDomain: "bid-day-chat.firebaseapp.com",
+      databaseURL: "https://bid-day-chat-default-rtdb.firebaseio.com",
+      projectId: "bid-day-chat",
+      storageBucket: "bid-day-chat.firebasestorage.app",
+      messagingSenderId: "484760625011",
+      appId: "1:484760625011:web:5423a150cc158e8692af06"
+    };
+    try { firebase.initializeApp(firebaseConfig); } catch (e) {}
+    var auth = firebase.auth();
+    var db = firebase.database();
+    var myUid = null;
+    var events = {};
+    var currentDate = new Date();
+    var selectedDate = null;
+    var selectedType = null;
+
+    var TYPES = [
+      { id: "late", label: "Late", points: 0.5 },
+      { id: "excused", label: "Absent, excused", points: 0 },
+      { id: "fatigue", label: "Fatigue", points: 0 },
+      { id: "ill", label: "Too ill", points: 0 },
+      { id: "unexcused", label: "Irregular absence, unexcused", points: 2 },
+      { id: "ncns", label: "No call no show", points: 4 }
+    ];
+
+    auth.onAuthStateChanged(function(user) {
+      if (!user) {
+        location.href = "login.html";
+        return;
+      }
+      myUid = user.uid;
+      loadEvents();
+    });
+
+    function loadEvents() {
+      if (!myUid) return;
+      db.ref("attendance/" + myUid).on("value", function(snap) {
+        events = snap.val() || {};
+        updatePoints();
+        renderCalendar();
+      });
+    }
+
+    function updatePoints() {
+      var now = Date.now();
+      var yearAgo = now - 365 * 24 * 60 * 60 * 1000;
+      var total = 0;
+      Object.keys(events).forEach(function(dateKey) {
+        var ev = events[dateKey];
+        if (!ev || !ev.timestamp) return;
+        if (ev.timestamp >= yearAgo) {
+          total += (ev.points || 0);
+        }
+      });
+      document.getElementById("points-total").textContent = total % 1 === 0 ? total : total.toFixed(1);
+    }
+
+    function renderCalendar() {
+      var year = currentDate.getFullYear();
+      var month = currentDate.getMonth();
+      var first = new Date(year, month, 1);
+      var last = new Date(year, month + 1, 0);
+      var startDay = first.getDay();
+      var daysInMonth = last.getDate();
+
+      var months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      document.getElementById("cal-title").textContent = months[month] + " " + year;
+
+      var html = "";
+      var headers = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+      headers.forEach(function(h) { html += "<div class='cal-day-header'>" + h + "</div>"; });
+
+      for (var i = 0; i < startDay; i++) html += "<div class='cal-day empty'></div>";
+
+      var today = new Date();
+      var todayKey = formatDate(today);
+
+      for (var d = 1; d <= daysInMonth; d++) {
+        var date = new Date(year, month, d);
+        var key = formatDate(date);
+        var cls = "cal-day";
+        if (key === todayKey) cls += " today";
+        var ev = events[key];
+        if (ev) cls += " has-event";
+        html += "<div class='" + cls + "' onclick='openModal(\"" + key + "\")'>";
+        html += "<div>" + d + "</div>";
+        if (ev && ev.points > 0) html += "<div class='pts'>" + ev.points + "</div>";
+        html += "</div>";
+      }
+
+      document.getElementById("calendar").innerHTML = html;
+    }
+
+    function changeMonth(delta) {
+      currentDate.setMonth(currentDate.getMonth() + delta);
+      renderCalendar();
+    }
+
+    function formatDate(d) {
+      var y = d.getFullYear();
+      var m = String(d.getMonth() + 1).padStart(2, "0");
+      var day = String(d.getDate()).padStart(2, "0");
+      return y + "-" + m + "-" + day;
+    }
+
+    function openModal(dateKey) {
+      selectedDate = dateKey;
+      selectedType = null;
+      document.getElementById("modal-date").textContent = "Entry for " + dateKey;
+      var existing = events[dateKey];
+      var html = "";
+      TYPES.forEach(function(t) {
+        var sel = existing && existing.type === t.id ? " selected" : "";
+        if (sel) selectedType = t.id;
+        html += "<button class='type-btn" + sel + "' onclick='selectType(\"" + t.id + "\", this)'>";
+        html += t.label + "<span class='pts-label'>" + t.points + " pt" + (t.points !== 1 ? "s" : "") + "</span></button>";
+      });
+      document.getElementById("type-list").innerHTML = html;
+      document.getElementById("notes").value = existing ? (existing.notes || "") : "";
+      document.getElementById("delete-btn").style.display = existing ? "block" : "none";
+      document.getElementById("modal").classList.add("open");
+    }
+
+    function selectType(id, el) {
+      selectedType = id;
+      document.querySelectorAll(".type-btn").forEach(function(b) { b.classList.remove("selected"); });
+      el.classList.add("selected");
+    }
+
+    function closeModal() {
+      document.getElementById("modal").classList.remove("open");
+      selectedDate = null;
+      selectedType = null;
+    }
+
+    function saveEvent() {
+      if (!selectedDate || !selectedType || !myUid) {
+        alert("Select a type first.");
+        return;
+      }
+      var type = TYPES.find(function(t) { return t.id === selectedType; });
+      if (!type) return;
+      var notes = document.getElementById("notes").value.trim();
+      var payload = {
+        type: selectedType,
+        label: type.label,
+        points: type.points,
+        notes: notes,
+        timestamp: Date.now()
+      };
+      db.ref("attendance/" + myUid + "/" + selectedDate).set(payload).then(function() {
+        closeModal();
+      }).catch(function(err) {
+        alert("Could not save: " + err.message);
+      });
+    }
+
+    function deleteEvent() {
+      if (!selectedDate || !myUid) return;
+      if (!confirm("Delete this attendance entry?")) return;
+      db.ref("attendance/" + myUid + "/" + selectedDate).remove().then(function() {
+        closeModal();
+      }).catch(function(err) {
+        alert("Could not delete: " + err.message);
+      });
+    }
+  </script>
+</body>
+</html>
