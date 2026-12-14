@@ -1,6 +1,6 @@
 var fcmClient = (function() {
   var messaging = null;
-  var vapidKey = "YOUR_VAPID_KEY_HERE";
+  var vapidKey = "BEvaQu-R9OCn0qUOq7geCC7w56lTTKp1n76A4uX10FJQRSQLwD8uvRTZN7EBoV6Da5tnkeOhfhT5-N-4DDq6TUo";
 
   function init() {
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
