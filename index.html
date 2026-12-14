@@ -64,6 +64,7 @@
     .menu-list a.admin { color: #ef4444; }
     .menu-list a.safety { color: #ef4444; }
     .menu-list a.personal { color: #facc15; }
+    .menu-list a.attendance { color: #facc15; }
     .menu-list a:active { background: #1a1a1a; }
     .site-desc { width: 100%; font-size: clamp(18px, 5vw, 26px); color: #ddd; font-weight: 600; line-height: 1.6; padding: 20px; background: #0d0d0d; border: 3px solid #ef4444; border-radius: 10px; }
     .version { color: #FFD700; font-size: clamp(12px, 3vw, 16px); font-weight: 600; margin-bottom: 16px; }
@@ -112,6 +113,7 @@
         <a class="tabs" href="tabs.html">Bid Day Live Tabs</a>
         <a class="schedule" href="schedule.html">Driver Schedule</a>
         <a class="timeclock" href="time-clock.html" style="color:#4ade80;">Time Clock</a>
+        <a class="attendance" href="attendance-tracker.html">Attendance Tracker</a>
         <a class="dvir" href="dvir-v3.html">DVIR</a>
         <a class="personal" href="personal.html">Personal</a>
         <a class="chat" href="chat.html">Chat</a>
@@ -129,7 +131,7 @@
     <div class="card-block">
       <p class="site-desc">For just $3.99 a month (after a free 7-day trial), Bid Day Live puts every tool Ralph’s drivers need in one place. Get the live Bid Day board and driver schedules, full digital DVIR inspections with signatures and instant PDF reports, the Global DVIR Board for the whole fleet, a time clock that tracks your hours and automatically calculates gross pay (straight time, premium, overtime, and double time), safety updates with the injury-free ticker and memos, the Teamster Board for union news and discussion, team chat, member directory, and store locations. Less than the price of a coffee — all the tools that used to be paper, spreadsheets, and guesswork, now in your pocket. Start your free trial today and stay informed, safe, and connected.</p>
     </div>
-    <div class="version">12.14.26 V0.09</div>
+    <div class="version">12.14.26 V0.10</div>
   </div>
   <div class="badge-area"></div>
   <script src="user-bar.js"></script>
@@ -234,7 +236,7 @@
       }
     }
 
-    var APP_VERSION = "12.14.26 V0.09";
+    var APP_VERSION = "12.14.26 V0.10";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
