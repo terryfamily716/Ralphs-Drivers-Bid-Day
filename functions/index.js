@@ -44,18 +44,6 @@ exports.onNewChatMessage = functions.database
     );
   });
 
-exports.onNewSafetyPost = functions.database
-  .ref("bid-day-safety/posts/{postId}")
-  .onCreate(async function(snap) {
-    const post = snap.val();
-    if (!post) return null;
-    return sendToAll(
-      "New Safety Alert",
-      post.text ? post.text.slice(0, 80) : "New safety post",
-      { type: "safety", path: "/safety.html" }
-    );
-  });
-
 exports.onNewTeamsterPost = functions.database
   .ref("bid-day-teamster-board/posts/{postId}")
   .onCreate(async function(snap) {
@@ -72,9 +60,22 @@ exports.onNewDM = functions.database
   .ref("bid-day-chat/dms/{pairKey}/{msgId}")
   .onCreate(async function(snap, context) {
     const msg = snap.val();
-    if (!msg || !msg.to) return null;
-    const recipientSnap = await db.ref("profiles/" + msg.to + "/fcmToken").once("value");
-    const token = recipientSnap.val();
+    if (!msg) return null;
+    const pairKey = context.params.pairKey;
+    const uids = pairKey.split("_");
+    if (uids.length !== 2) return null;
+    const profilesSnap = await db.ref("profiles").once("value");
+    let recipientUid = null;
+    profilesSnap.forEach(function(child) {
+      const p = child.val() || {};
+      const full = ((p.firstName || "") + " " + (p.lastName || "")).trim();
+      if (full === msg.name && uids.indexOf(child.key) !== -1) {
+        recipientUid = uids[0] === child.key ? uids[1] : uids[0];
+      }
+    });
+    if (!recipientUid) return null;
+    const tokenSnap = await db.ref("profiles/" + recipientUid + "/fcmToken").once("value");
+    const token = tokenSnap.val();
     if (!token) return null;
     return messaging.send({
       token: token,
@@ -82,7 +83,7 @@ exports.onNewDM = functions.database
         title: "New Direct Message",
         body: (msg.name || "Someone") + ": " + (msg.text ? msg.text.slice(0, 80) : "New message")
       },
-      data: { type: "dm", path: "/chat.html?dm=" + context.params.pairKey },
-      webpush: { fcmOptions: { link: "/chat.html?dm=" + context.params.pairKey } }
+      data: { type: "dm", path: "/chat.html?dm=" + pairKey },
+      webpush: { fcmOptions: { link: "/chat.html?dm=" + pairKey } }
     });
   });
