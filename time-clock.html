@@ -134,7 +134,7 @@
     </div>
   </div>
 
-  <div class="version">12.15.26 V0.15</div>
+  <div class="version">12.15.26 V0.16</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -387,12 +387,11 @@
         if (allKeys.indexOf(inKey) === -1) allKeys.push(inKey);
       }
       allKeys.forEach(function(d) {
-        var dayStart = new Date(d + "T00:00:00").getTime();
-        if (dayStart >= weekStart || d >= localDateKey(weekStart)) {
-          var pay = calcDayPay(d);
-          weekHrs += pay.hrs;
-          weekPay += pay.total;
-        }
+        // Sum every day that is currently stored (daily breakdown).
+        // Start New Week is the only thing that clears days.
+        var pay = calcDayPay(d);
+        weekHrs += pay.hrs;
+        weekPay += pay.total;
       });
 
       var holidayPay = 0;
@@ -750,3 +749,4 @@ auth.onAuthStateChanged(function(user) {
   </script>
 </body>
 </html>
+
