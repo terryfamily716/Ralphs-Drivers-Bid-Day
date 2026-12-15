@@ -72,13 +72,13 @@
       var now = Date.now();
       var yearAgo = now - 365 * 24 * 60 * 60 * 1000;
       var total = 0;
-      var lastTs = 0;
+      var earliestTs = 0;
       Object.keys(events).forEach(function(dateKey) {
         var ev = events[dateKey];
         if (!ev || !ev.timestamp) return;
         if (ev.timestamp >= yearAgo && (ev.points || 0) > 0) {
           total += (ev.points || 0);
-          if (ev.timestamp > lastTs) lastTs = ev.timestamp;
+          if (earliestTs === 0 || ev.timestamp < earliestTs) earliestTs = ev.timestamp;
         }
       });
       var ptsEl = document.getElementById("ub-pts");
@@ -86,7 +86,7 @@
       var attEl = document.getElementById("ub-attendance");
       if (ptsEl && lastEl && attEl) {
         ptsEl.textContent = (total % 1 === 0 ? total : total.toFixed(1)) + " pts";
-        lastEl.textContent = lastTs ? ("Last: " + formatDate(lastTs)) : "No points yet";
+        lastEl.textContent = earliestTs ? ("Drops: " + formatDate(earliestTs)) : "No points yet";
         attEl.style.display = "flex";
       }
     });
