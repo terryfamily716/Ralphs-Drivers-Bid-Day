@@ -94,7 +94,7 @@
     </div>
   </div>
 
-  <div class="version">12.15.26 V0.03</div>
+  <div class="version">12.15.26 V0.04</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -136,7 +136,7 @@
       var y = parseInt(parts[0], 10);
       var m = parseInt(parts[1], 10) - 1;
       var d = parseInt(parts[2], 10);
-      return new Date(y, m, d).getTime();
+      return new Date(y, m, d, 12, 0, 0).getTime(); // noon to avoid timezone edge
     }
 
     function addMonths(date, months) {
@@ -172,7 +172,7 @@
       document.getElementById("inc-secs").textContent = pad(secs);
       var lastOcc = new Date(incentiveTarget);
       lastOcc.setMonth(lastOcc.getMonth() - 6);
-      note.textContent = "6 months from your most recent occurrence (" + (lastOcc.getMonth()+1) + "/" + lastOcc.getDate() + "/" + String(lastOcc.getFullYear()).slice(2) + ")";
+      note.textContent = "Based on calendar date of last occurrence: " + (lastOcc.getMonth()+1) + "/" + lastOcc.getDate() + "/" + String(lastOcc.getFullYear()).slice(2);
     }
 
     auth.onAuthStateChanged(function(user) {
@@ -196,12 +196,16 @@
     }
 
     function updateIncentiveTarget() {
+      var latestKey = "";
       var latestTs = 0;
       Object.keys(events).forEach(function(dateKey) {
         var ev = events[dateKey];
         if (!ev || (ev.points || 0) <= 0) return;
         var occTs = dateKeyToTs(dateKey);
-        if (occTs > latestTs) latestTs = occTs;
+        if (occTs > latestTs) {
+          latestTs = occTs;
+          latestKey = dateKey;
+        }
       });
       if (latestTs) {
         incentiveTarget = addMonths(new Date(latestTs), 6);
