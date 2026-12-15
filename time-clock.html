@@ -105,7 +105,7 @@
     <p id="week-hours">0.00 hours</p>
     <p id="week-pay">Gross: $0.00</p>
     <p id="holiday-note" style="font-size:15px;color:#facc15;margin-top:6px;"></p>
-    <p style="font-size:14px;color:#888;margin-top:8px;">30-minute lunch deducted automatically each day • Gross only • Today resets after 9 hrs off</p>
+    <p style="font-size:14px;color:#888;margin-top:8px;">30-minute lunch deducted automatically each day • Gross only • Totals stay until you Start New Week</p>
     <button class="big-btn pdf-btn" id="pdf-btn">Download Weekly PDF</button>
   </div>
 
@@ -566,10 +566,6 @@
       var now = Date.now();
       if (!clockedIn) {
         var todayKey = localDateKey(now);
-        var lastOut = getLastClockOut();
-        if (lastOut && (now - lastOut) >= NINE_HOURS) {
-          days[todayKey] = 0;
-        }
         clockedIn = true;
         clockInTime = now;
         if (!punches[todayKey]) punches[todayKey] = [];
