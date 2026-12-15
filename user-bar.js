@@ -66,6 +66,16 @@
     return (d.getMonth() + 1) + "/" + d.getDate() + "/" + String(d.getFullYear()).slice(2);
   }
 
+  function dateKeyToTs(dateKey) {
+    if (!dateKey || typeof dateKey !== "string") return 0;
+    var parts = dateKey.split("-");
+    if (parts.length !== 3) return 0;
+    var y = parseInt(parts[0], 10);
+    var m = parseInt(parts[1], 10) - 1;
+    var d = parseInt(parts[2], 10);
+    return new Date(y, m, d).getTime();
+  }
+
   function loadAttendance(db, uid) {
     db.ref("attendance/" + uid).once("value").then(function(snap) {
       var events = snap.val() || {};
@@ -75,10 +85,11 @@
       var earliestTs = 0;
       Object.keys(events).forEach(function(dateKey) {
         var ev = events[dateKey];
-        if (!ev || !ev.timestamp) return;
-        if (ev.timestamp >= yearAgo && (ev.points || 0) > 0) {
+        if (!ev) return;
+        var occTs = dateKeyToTs(dateKey);
+        if (occTs && occTs >= yearAgo && (ev.points || 0) > 0) {
           total += (ev.points || 0);
-          if (earliestTs === 0 || ev.timestamp < earliestTs) earliestTs = ev.timestamp;
+          if (earliestTs === 0 || occTs < earliestTs) earliestTs = occTs;
         }
       });
       var ptsEl = document.getElementById("ub-pts");
