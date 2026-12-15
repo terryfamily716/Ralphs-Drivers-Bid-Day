@@ -17,7 +17,10 @@
     + "#bidday-user-bar .ub-member{background:#1a1a0a;border:1px solid #facc15;color:#facc15}"
     + "#bidday-user-bar .ub-role{background:#0d1a2e;border:1px solid #60a5fa;color:#60a5fa;text-transform:uppercase}"
     + "#bidday-user-bar .ub-id{font-size:15px;font-weight:700;color:#FFD700;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px}"
-    + "#bidday-user-bar .ub-offline{color:#888;font-size:14px;font-weight:600}";
+    + "#bidday-user-bar .ub-offline{color:#888;font-size:14px;font-weight:600}"
+    + "#bidday-user-bar .ub-attendance{background:#1a0d00;border:2px solid #f97316;color:#f97316;font-size:15px;font-weight:800;padding:6px 12px;border-radius:8px;display:flex;flex-direction:column;align-items:center;line-height:1.2}"
+    + "#bidday-user-bar .ub-attendance .pts{font-size:18px;color:#FFD700}"
+    + "#bidday-user-bar .ub-attendance .last{font-size:11px;color:#aaa;margin-top:2px}";
 
   function injectCSS() {
     if (document.getElementById("bidday-user-bar-css")) return;
@@ -31,7 +34,7 @@
     if (document.getElementById("bidday-user-bar")) return document.getElementById("bidday-user-bar");
     var bar = document.createElement("div");
     bar.id = "bidday-user-bar";
-    bar.innerHTML = '<span class="ub-dot"></span><span class="ub-name" id="ub-name"></span><span class="ub-badge ub-member" id="ub-member" style="display:none">Subscriber</span><span class="ub-badge ub-role" id="ub-role"></span><span class="ub-id" id="ub-id"></span><span class="ub-offline" id="ub-offline" style="display:none">Offline</span>';
+    bar.innerHTML = '<span class="ub-dot"></span><span class="ub-name" id="ub-name"></span><span class="ub-badge ub-member" id="ub-member" style="display:none">Subscriber</span><span class="ub-badge ub-role" id="ub-role"></span><span class="ub-id" id="ub-id"></span><span class="ub-attendance" id="ub-attendance" style="display:none"><span class="pts" id="ub-pts">0 pts</span><span class="last" id="ub-last">No points yet</span></span><span class="ub-offline" id="ub-offline" style="display:none">Offline</span>';
     document.body.insertBefore(bar, document.body.firstChild);
     return bar;
   }
@@ -57,7 +60,39 @@
     return false;
   }
 
-  function render(profile, online) {
+  function formatDate(ts) {
+    if (!ts) return "";
+    var d = new Date(ts);
+    return (d.getMonth() + 1) + "/" + d.getDate() + "/" + String(d.getFullYear()).slice(2);
+  }
+
+  function loadAttendance(db, uid) {
+    db.ref("attendance/" + uid).once("value").then(function(snap) {
+      var events = snap.val() || {};
+      var now = Date.now();
+      var yearAgo = now - 365 * 24 * 60 * 60 * 1000;
+      var total = 0;
+      var lastTs = 0;
+      Object.keys(events).forEach(function(dateKey) {
+        var ev = events[dateKey];
+        if (!ev || !ev.timestamp) return;
+        if (ev.timestamp >= yearAgo && (ev.points || 0) > 0) {
+          total += (ev.points || 0);
+          if (ev.timestamp > lastTs) lastTs = ev.timestamp;
+        }
+      });
+      var ptsEl = document.getElementById("ub-pts");
+      var lastEl = document.getElementById("ub-last");
+      var attEl = document.getElementById("ub-attendance");
+      if (ptsEl && lastEl && attEl) {
+        ptsEl.textContent = (total % 1 === 0 ? total : total.toFixed(1)) + " pts";
+        lastEl.textContent = lastTs ? ("Last: " + formatDate(lastTs)) : "No points yet";
+        attEl.style.display = "flex";
+      }
+    });
+  }
+
+  function render(profile, online, db, uid) {
     var bar = makeBar();
     bar.style.display = "flex";
     document.getElementById("ub-name").textContent = ((profile.firstName || "") + " " + (profile.lastName || "")).trim() || "Name Not Set";
@@ -68,6 +103,7 @@
     document.getElementById("ub-id").textContent = profile.badgeId ? ("#" + profile.badgeId) : "";
     document.getElementById("ub-offline").style.display = online ? "none" : "inline";
     document.querySelector("#bidday-user-bar .ub-dot").style.display = online ? "inline-block" : "none";
+    if (db && uid) loadAttendance(db, uid);
   }
 
   function init() {
@@ -94,13 +130,16 @@
         }
         ensureBadgeId(db, uid, p, function(bid) {
           p.badgeId = bid;
-          render(p, true);
+          render(p, true, db, uid);
           var presenceRef = db.ref("bid-day-chat/presence/" + uid);
           presenceRef.set({ name: fullName || "Name Not Set", joined: firebase.database.ServerValue.TIMESTAMP });
           presenceRef.onDisconnect().remove();
           pref.on("value", function(s2) {
             var np = s2.val() || p;
-            render(np, true);
+            render(np, true, db, uid);
+          });
+          db.ref("attendance/" + uid).on("value", function() {
+            loadAttendance(db, uid);
           });
         });
       });
