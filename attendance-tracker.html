@@ -53,7 +53,7 @@
     <div class="points-card">
       <div class="points-label">Current Points (rolling 1 year)</div>
       <div class="points-total" id="points-total">0</div>
-      <div class="points-note">Points drop off after 365 days</div>
+      <div class="points-note">Points drop off after 365 days from the occurrence date</div>
     </div>
     <div class="cal-nav">
       <button onclick="changeMonth(-1)">&larr;</button>
@@ -76,7 +76,7 @@
     </div>
   </div>
 
-  <div class="version">12.14.26 V0.01</div>
+  <div class="version">12.14.26 V0.02</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -110,6 +110,16 @@
       { id: "ncns", label: "No call no show", points: 4 }
     ];
 
+    function dateKeyToTs(dateKey) {
+      if (!dateKey || typeof dateKey !== "string") return 0;
+      var parts = dateKey.split("-");
+      if (parts.length !== 3) return 0;
+      var y = parseInt(parts[0], 10);
+      var m = parseInt(parts[1], 10) - 1;
+      var d = parseInt(parts[2], 10);
+      return new Date(y, m, d).getTime();
+    }
+
     auth.onAuthStateChanged(function(user) {
       if (!user) {
         location.href = "login.html";
@@ -134,8 +144,9 @@
       var total = 0;
       Object.keys(events).forEach(function(dateKey) {
         var ev = events[dateKey];
-        if (!ev || !ev.timestamp) return;
-        if (ev.timestamp >= yearAgo) {
+        if (!ev) return;
+        var occTs = dateKeyToTs(dateKey);
+        if (occTs && occTs >= yearAgo) {
           total += (ev.points || 0);
         }
       });
