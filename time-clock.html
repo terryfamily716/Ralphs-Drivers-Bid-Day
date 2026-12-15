@@ -134,7 +134,7 @@
     </div>
   </div>
 
-  <div class="version">12.13.26 V0.14</div>
+  <div class="version">12.15.26 V0.15</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -406,6 +406,8 @@
       document.getElementById("holiday-note").textContent = note;
     }
 
+    var HARD_SAVE_KEY = "timeclock_hard_save";
+    var pendingSync = false;
     function saveLocal() {
       try {
         var state = {
@@ -416,16 +418,17 @@
           punches: punches,
           baseRate: baseRate,
           premiumRate: premiumRate,
-          selectedHoliday: selectedHoliday
+          selectedHoliday: selectedHoliday,
+          savedAt: Date.now()
         };
-        localStorage.setItem("timeclock_offline_" + (myUid || "guest"), JSON.stringify(state));
+        localStorage.setItem(HARD_SAVE_KEY, JSON.stringify(state));
         pendingSync = true;
         updatePendingIndicator();
-      } catch(e) {}
+      } catch(e) { console.error("local save failed", e); }
     }
     function loadLocal() {
       try {
-        var raw = localStorage.getItem("timeclock_offline_" + (myUid || "guest"));
+        var raw = localStorage.getItem(HARD_SAVE_KEY);
         if (raw) {
           var state = JSON.parse(raw);
           clockedIn = !!state.clockedIn;
@@ -441,9 +444,11 @@
           document.getElementById("holiday-select").value = selectedHoliday;
           return true;
         }
-      } catch(e) {}
+      } catch(e) { console.error("local load failed", e); }
       return false;
     }
+    // Immediate hard load on page open so data never disappears
+    if (typeof localStorage !== "undefined") loadLocal();
     function updatePendingIndicator() {
       var el = document.getElementById("pending-indicator");
       if (!el) {
@@ -459,9 +464,6 @@
       if (!myUid || !pendingSync) return;
       if (navigator.onLine) {
         save();
-        pendingSync = false;
-        updatePendingIndicator();
-        localStorage.removeItem("timeclock_offline_" + myUid);
       }
     }
     setInterval(trySync, 30000);
@@ -478,7 +480,15 @@
         punches: punches,
         baseRate: baseRate,
         premiumRate: premiumRate,
-        selectedHoliday: selectedHoliday
+        selectedHoliday: selectedHoliday,
+        savedAt: Date.now()
+      }).then(function() {
+        pendingSync = false;
+        updatePendingIndicator();
+      }).catch(function(err) {
+        console.error("Firebase save failed:", err);
+        pendingSync = true;
+        updatePendingIndicator();
       });
     }
 
@@ -513,24 +523,35 @@
 
     function load() {
       if (!myUid) return;
+      // Prefer hard-saved local data; only fall back to Firebase if local is empty
+      var hadLocal = loadLocal();
       db.ref("timeclock/" + myUid).once("value").then(function(snap) {
-        var v = snap.val() || {};
-        clockedIn = !!v.clockedIn;
-        clockInTime = v.clockInTime || 0;
-        weekStart = v.weekStart || Date.now();
-        days = v.days || {};
-        punches = v.punches || {};
-        baseRate = v.baseRate || 38.17;
-        premiumRate = v.premiumRate || 7;
-        selectedHoliday = v.selectedHoliday || "";
-        document.getElementById("base-rate").value = baseRate;
-        document.getElementById("premium-rate").value = premiumRate;
-        document.getElementById("holiday-select").value = selectedHoliday;
-        if (loadLocal()) pendingSync = true;
+        var v = snap.val();
+        if (!hadLocal && v) {
+          // No local, use Firebase
+          clockedIn = !!v.clockedIn;
+          clockInTime = v.clockInTime || 0;
+          weekStart = v.weekStart || Date.now();
+          days = v.days || {};
+          punches = v.punches || {};
+          baseRate = v.baseRate || 38.17;
+          premiumRate = v.premiumRate || 7;
+          selectedHoliday = v.selectedHoliday || "";
+          document.getElementById("base-rate").value = baseRate;
+          document.getElementById("premium-rate").value = premiumRate;
+          document.getElementById("holiday-select").value = selectedHoliday;
+        } else if (hadLocal) {
+          // We have local; push it up to Firebase to keep them in sync
+          save();
+        }
         backfillMissingOuts();
         correctTodayIfNeeded();
         updateDisplay();
         updatePendingIndicator();
+        if (clockedIn) startTick();
+      }).catch(function(err) {
+        console.error("Firebase load failed, using local only:", err);
+        updateDisplay();
         if (clockedIn) startTick();
       });
     }
@@ -715,7 +736,16 @@
       if (e.target.id === "edit-modal") closeEdit();
     });
 
-    auth.onAuthStateChanged(function(user) {
+    
+    // Hard save on leave so nothing is lost
+    window.addEventListener("beforeunload", function() { saveLocal(); });
+    document.addEventListener("visibilitychange", function() {
+      if (document.visibilityState === "hidden") saveLocal();
+    });
+    // Extra periodic hard save while clocked in
+    setInterval(function() { if (clockedIn) saveLocal(); }, 15000);
+
+auth.onAuthStateChanged(function(user) {
       if (user) {
         myUid = user.uid;
         load();
