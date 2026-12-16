@@ -40,6 +40,11 @@
       0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7); border-color: #facc15; }
       50% { box-shadow: 0 0 0 8px rgba(250, 204, 21, 0); border-color: #FFD700; }
     }
+    @keyframes menuBorderCycle {
+      0%, 100% { border-color: #ef4444; }
+      33% { border-color: #4ade80; }
+      66% { border-color: #ffffff; }
+    }
     .teamster-tab { width: 100%; max-width: 640px; margin-bottom: 24px; padding: 16px 24px; background: #0d0d0d; border: 3px solid #ef4444; border-radius: 10px; color: #ef4444; font-size: clamp(18px, 4.5vw, 22px); font-weight: 700; text-decoration: none; display: block; letter-spacing: 1px; }
     .teamster-tab:active { background: #1a1a1a; }
     .card-block { width: 100%; max-width: 640px; margin-bottom: 24px; }
@@ -49,7 +54,7 @@
     .page-tabs a.directory { border: 3px solid #c084fc; color: #c084fc; }
     .page-tabs a:active { background: #1a1a1a; }
     .menu-wrap { position: relative; width: 100%; max-width: 640px; margin: 0 auto 24px; }
-    .menu-btn { display: block; width: 100%; text-align: center; padding: 16px; background: #0d0d0d; border: 3px solid #ef4444; border-radius: 10px; color: #fff; font-size: 20px; font-weight: 700; cursor: pointer; }
+    .menu-btn { display: block; width: 100%; text-align: center; padding: 16px; background: #0d0d0d; border: 3px solid #ef4444; border-radius: 10px; color: #fff; font-size: 20px; font-weight: 700; cursor: pointer; animation: menuBorderCycle 3s infinite; }
     .menu-btn:active { background: #1a1a1a; }
     .menu-list { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 10; background: #0d0d0d; border: 3px solid #ef4444; border-top: none; border-radius: 0 0 10px 10px; }
     .menu-list.open { display: block; }
@@ -129,12 +134,13 @@
       </div>
     </div>
     <div class="card-block">
-      <p class="site-desc">For just $3.99 a month (after a free 7-day trial), Bid Day Live puts every tool Ralph’s drivers need in one place. Get the live Bid Day board and driver schedules, full digital DVIR inspections with signatures and instant PDF reports, the Global DVIR Board for the whole fleet, a time clock that tracks your hours and automatically calculates gross pay (straight time, premium, overtime, and double time), safety updates with the injury-free ticker and memos, the Teamster Board for union news and discussion, team chat, member directory, and store locations. Less than the price of a coffee — all the tools that used to be paper, spreadsheets, and guesswork, now in your pocket. Start your free trial today and stay informed, safe, and connected.</p>
+      <p class="site-desc">For just $3.99 a month (after a free 7-day trial), Bid Day Live puts every tool Ralph's drivers need in one place. Get the live Bid Day board and driver schedules, full digital DVIR inspections with signatures and instant PDF reports, the Global DVIR Board for the whole fleet, a time clock that tracks your hours and automatically calculates gross pay (straight time, premium, overtime, and double time), safety updates with the injury-free ticker and memos, the Teamster Board for union news and discussion, team chat, member directory, and store locations. Less than the price of a coffee — all the tools that used to be paper, spreadsheets, and guesswork, now in your pocket. Start your free trial today and stay informed, safe, and connected.</p>
     </div>
-    <div class="version">12.14.26 V0.10</div>
+    <div class="version">12.16.26 V0.11</div>
   </div>
   <div class="badge-area"></div>
   <script src="user-bar.js"></script>
+  <script src="analytics-tracker.js"></script>
   <script>
     var firebaseConfig = {
       apiKey: "AIzaSyDVSN_ZqKIkzlTbFgOkCrze8F6zIHuFho4",
@@ -236,7 +242,7 @@
       }
     }
 
-    var APP_VERSION = "12.14.26 V0.10";
+    var APP_VERSION = "12.16.26 V0.11";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
