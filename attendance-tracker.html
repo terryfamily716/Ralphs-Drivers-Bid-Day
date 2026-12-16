@@ -94,7 +94,7 @@
     </div>
   </div>
 
-  <div class="version">12.15.26 V0.04</div>
+  <div class="version">12.15.26 V0.05</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -125,6 +125,7 @@
       { id: "excused", label: "Absent, excused", points: 0 },
       { id: "fatigue", label: "Fatigue", points: 0 },
       { id: "ill", label: "Too ill", points: 0 },
+      { id: "fmla", label: "FMLA", points: 0 },
       { id: "unexcused", label: "Irregular absence, unexcused", points: 2 },
       { id: "ncns", label: "No call no show", points: 4 }
     ];
@@ -287,8 +288,9 @@
       TYPES.forEach(function(t) {
         var sel = existing && existing.type === t.id ? " selected" : "";
         if (sel) selectedType = t.id;
+        var ptsLabel = t.points === 0 ? "no points" : (t.points + " pt" + (t.points !== 1 ? "s" : ""));
         html += "<button class='type-btn" + sel + "' onclick='selectType(\"" + t.id + "\", this)'>";
-        html += t.label + "<span class='pts-label'>" + t.points + " pt" + (t.points !== 1 ? "s" : "") + "</span></button>";
+        html += t.label + "<span class='pts-label'>" + ptsLabel + "</span></button>";
       });
       document.getElementById("type-list").innerHTML = html;
       document.getElementById("notes").value = existing ? (existing.notes || "") : "";
