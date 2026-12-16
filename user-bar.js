@@ -117,6 +117,29 @@
     if (db && uid) loadAttendance(db, uid);
   }
 
+  function logPageView(db, uid) {
+    try {
+      var page = (location.pathname.split("/").pop() || "index.html").replace(/\.html$/i, "") || "index";
+      db.ref("analytics/pageViews/" + uid + "/" + page).transaction(function(current) {
+        return (current || 0) + 1;
+      });
+    } catch (e) { console.warn("page view log failed", e); }
+  }
+
+  function accumulateOnlineTime(db, uid, presenceRef) {
+    presenceRef.once("value").then(function(snap) {
+      var prev = snap.val();
+      if (prev && prev.joined && typeof prev.joined === "number") {
+        var duration = Date.now() - prev.joined;
+        if (duration > 5000 && duration < 24 * 60 * 60 * 1000) {
+          db.ref("analytics/onlineTime/" + uid).transaction(function(current) {
+            return (current || 0) + duration;
+          });
+        }
+      }
+    }).catch(function() {});
+  }
+
   function init() {
     injectCSS();
     if (typeof firebase === "undefined") return;
@@ -143,8 +166,10 @@
           p.badgeId = bid;
           render(p, true, db, uid);
           var presenceRef = db.ref("bid-day-chat/presence/" + uid);
+          accumulateOnlineTime(db, uid, presenceRef);
           presenceRef.set({ name: fullName || "Name Not Set", joined: firebase.database.ServerValue.TIMESTAMP });
           presenceRef.onDisconnect().remove();
+          logPageView(db, uid);
           pref.on("value", function(s2) {
             var np = s2.val() || p;
             render(np, true, db, uid);
