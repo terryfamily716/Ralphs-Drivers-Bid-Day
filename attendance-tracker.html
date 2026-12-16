@@ -35,6 +35,8 @@
     .cal-day.today { border-color: #60a5fa; }
     .cal-day.has-event { border-color: #facc15; background: #1a1500; }
     .cal-day .pts { font-size: 10px; color: #facc15; margin-top: 2px; }
+    .backup-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .backup-bar button { flex: 1; min-width: 120px; padding: 12px; background: #333; color: #fff; border: 2px solid #60a5fa; border-radius: 8px; font-weight: 700; cursor: pointer; }
     .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); z-index: 100; padding: 16px; overflow-y: auto; }
     .modal.open { display: block; }
     .modal-card { background: #0d0d0d; border: 3px solid #facc15; border-radius: 12px; padding: 20px; max-width: 480px; margin: 40px auto; }
@@ -73,6 +75,11 @@
       </div>
       <div class="incentive-note" id="incentive-note">6 months from your most recent occurrence</div>
     </div>
+    <div class="backup-bar">
+      <button onclick="exportBackup()">Export Backup</button>
+      <button onclick="document.getElementById('import-file').click()">Import Backup</button>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(this)">
+    </div>
     <div class="cal-nav">
       <button onclick="changeMonth(-1)">&larr;</button>
       <div class="cal-title" id="cal-title"></div>
@@ -94,7 +101,7 @@
     </div>
   </div>
 
-  <div class="version">12.15.26 V0.05</div>
+  <div class="version">12.15.26 V0.06</div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -137,7 +144,7 @@
       var y = parseInt(parts[0], 10);
       var m = parseInt(parts[1], 10) - 1;
       var d = parseInt(parts[2], 10);
-      return new Date(y, m, d, 12, 0, 0).getTime(); // noon to avoid timezone edge
+      return new Date(y, m, d, 12, 0, 0).getTime();
     }
 
     function addMonths(date, months) {
@@ -147,6 +154,23 @@
     }
 
     function pad(n) { return n < 10 ? "0" + n : "" + n; }
+
+    function backupKey() { return "attendance_backup_" + (myUid || "anon"); }
+
+    function saveLocalBackup(data) {
+      try {
+        localStorage.setItem(backupKey(), JSON.stringify({ events: data, savedAt: Date.now() }));
+      } catch (e) {}
+    }
+
+    function loadLocalBackup() {
+      try {
+        var raw = localStorage.getItem(backupKey());
+        if (!raw) return null;
+        var parsed = JSON.parse(raw);
+        return parsed && parsed.events ? parsed.events : null;
+      } catch (e) { return null; }
+    }
 
     function updateIncentive() {
       var grid = document.getElementById("incentive-grid");
@@ -188,25 +212,58 @@
 
     function loadEvents() {
       if (!myUid) return;
-      db.ref("attendance/" + myUid).on("value", function(snap) {
-        events = snap.val() || {};
-        updatePoints();
-        updateIncentiveTarget();
-        renderCalendar();
+      db.ref("attendance/" + myUid).once("value").then(function(snap) {
+        var remote = snap.val() || {};
+        var local = loadLocalBackup();
+        // Auto-restore if remote is empty but local backup has data
+        if (Object.keys(remote).length === 0 && local && Object.keys(local).length > 0) {
+          if (confirm("Firebase returned no attendance records, but a local backup was found on this device. Restore the backup to Firebase now?")) {
+            db.ref("attendance/" + myUid).update(local).then(function() {
+              events = local;
+              saveLocalBackup(events);
+              refreshUI();
+              alert("Backup restored successfully.");
+            }).catch(function(err) {
+              alert("Restore failed: " + err.message);
+              events = remote;
+              refreshUI();
+            });
+            return;
+          }
+        }
+        events = remote;
+        if (Object.keys(events).length > 0) saveLocalBackup(events);
+        refreshUI();
+        // Keep live listener for future changes
+        db.ref("attendance/" + myUid).on("value", function(s) {
+          events = s.val() || {};
+          if (Object.keys(events).length > 0) saveLocalBackup(events);
+          refreshUI();
+        });
+      }).catch(function(err) {
+        alert("Could not load attendance data: " + err.message);
+        var local = loadLocalBackup();
+        if (local) {
+          events = local;
+          refreshUI();
+          alert("Showing last local backup.");
+        }
       });
     }
 
+    function refreshUI() {
+      updatePoints();
+      updateIncentiveTarget();
+      renderCalendar();
+    }
+
     function updateIncentiveTarget() {
-      var latestKey = "";
       var latestTs = 0;
       Object.keys(events).forEach(function(dateKey) {
         var ev = events[dateKey];
         if (!ev || (ev.points || 0) <= 0) return;
         var occTs = dateKeyToTs(dateKey);
-        if (occTs > latestTs) {
-          latestTs = occTs;
-          latestKey = dateKey;
-        }
+        if (occTs > latestTs) latestTs = occTs;
       });
       if (latestTs) {
         incentiveTarget = addMonths(new Date(latestTs), 6);
@@ -224,9 +281,7 @@
         var ev = events[dateKey];
         if (!ev) return;
         var occTs = dateKeyToTs(dateKey);
-        if (occTs && occTs >= yearAgo) {
-          total += (ev.points || 0);
-        }
+        if (occTs && occTs >= yearAgo) total += (ev.points || 0);
       });
       document.getElementById("points-total").textContent = total % 1 === 0 ? total : total.toFixed(1);
     }
@@ -325,6 +380,7 @@
         notes: notes,
         timestamp: Date.now()
       };
+      // Only write the specific date child — never the parent node
       db.ref("attendance/" + myUid + "/" + selectedDate).set(payload).then(function() {
         closeModal();
       }).catch(function(err) {
@@ -340,6 +396,43 @@
       }).catch(function(err) {
         alert("Could not delete: " + err.message);
       });
+    }
+
+    function exportBackup() {
+      var data = {
+        exportedAt: new Date().toISOString(),
+        uid: myUid,
+        events: events
+      };
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "attendance-backup-" + (myUid || "user") + "-" + new Date().toISOString().slice(0,10) + ".json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function importBackup(input) {
+      var file = input.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          var data = JSON.parse(e.target.result);
+          var toImport = data.events || data;
+          if (!toImport || typeof toImport !== "object") throw new Error("Invalid format");
+          if (!confirm("This will merge the imported records into your attendance tracker. Continue?")) return;
+          db.ref("attendance/" + myUid).update(toImport).then(function() {
+            alert("Import successful. Records merged.");
+            input.value = "";
+          }).catch(function(err) {
+            alert("Import failed: " + err.message);
+          });
+        } catch (err) {
+          alert("Could not read backup file: " + err.message);
+        }
+      };
+      reader.readAsText(file);
     }
   </script>
 </body>
