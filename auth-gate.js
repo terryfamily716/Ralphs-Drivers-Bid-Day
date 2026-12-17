@@ -1,4 +1,4 @@
-// Bid Day Live subscription gate
+// Teamsters Live subscription gate
 // Protects pages so only logged-in users with active or trialing subscription can access.
 // Admins (by role, email, or known UID) bypass the subscription check and get full access.
 // Approved drivers are also allowed (until Stripe webhook writes subscriptionStatus).
