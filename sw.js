@@ -1,6 +1,6 @@
-// Bid Day Live Service Worker - NOT YET ACTIVATED
+// Teamsters Live Service Worker - NOT YET ACTIVATED
 // Install event: cache core pages for offline fallback
-const CACHE_NAME = 'bid-day-live-v1';
+const CACHE_NAME = 'teamsters-live-v1';
 const CORE_PAGES = [
   '/Ralphs-Drivers-Bid-Day/',
   '/Ralphs-Drivers-Bid-Day/index.html'
