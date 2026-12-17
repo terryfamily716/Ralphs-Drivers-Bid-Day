@@ -71,7 +71,7 @@
     .countdown-done { font-size: clamp(20px, 6vw, 32px); font-weight: 800; color: #4ade80; }
     .profile-btn { width: 100%; max-width: 640px; margin-bottom: 20px; padding: 16px 24px; background: #0d0d0d; border: 3px solid #60a5fa; border-radius: 10px; color: #60a5fa; font-size: clamp(18px, 4.5vw, 22px); font-weight: 700; text-decoration: none; display: block; letter-spacing: 0.5px; }
     .profile-btn:active { background: #1a1a1a; }
-    .profile-note { font-size: 13px; color: #888; margin: -12px 0 20px; max-width: 640px; }
+    .profile-note { font-size: clamp(16px, 4.2vw, 20px); color: #FFD700; font-weight: 700; margin: 4px 0 16px; max-width: 640px; }
     .sub-tab { width: 100%; max-width: 640px; margin-bottom: 16px; padding: 14px 24px; background: #0d0d0d; border: 3px solid #facc15; border-radius: 10px; color: #facc15; font-size: clamp(18px, 4.5vw, 22px); font-weight: 700; cursor: pointer; letter-spacing: 1px; }
     .sub-tab:active { background: #1a1a1a; }
     .sub-screen { display: none; width: 100%; max-width: 640px; margin-bottom: 24px; padding: 24px; background: #0d0d0d; border: 3px solid #facc15; border-radius: 10px; text-align: center; }
@@ -179,11 +179,8 @@
       <h1><span class="brand-words"><span class="brand-line brand-teamsters">Teamsters</span><span class="brand-live-row"><img src="https://upload.wikimedia.org/wikipedia/en/d/d4/Teamsters_Union_Logo.svg" alt="Teamsters logo"><span class="brand-line brand-live">Live</span><img src="https://upload.wikimedia.org/wikipedia/en/d/d4/Teamsters_Union_Logo.svg" alt="Teamsters logo"></span></span></h1>
     </div>
     <nav class="top-tabs" aria-label="Page tabs">
-      <a class="teamster-tab" href="teamster-board.html">Teamster Board</a>
       <a class="global" href="global-dvir.html">Global DVIR</a>
-      <a class="directory" href="directory.html">Directory</a>
-      <a class="profile-btn" href="profile.html">Create Driver Profile</a>
-      <div class="sub-tab" onclick="document.getElementById('sub-screen').classList.toggle('open')">Subscriptions</div>
+      <a class="teamster-tab" href="teamster-board.html">Teamster Board</a>
       <div class="menu-wrap">
         <button class="menu-btn" onclick="document.querySelector('.menu-list').classList.toggle('open')">Menu</button>
         <div class="menu-list">
@@ -200,7 +197,11 @@
           <a class="admin" href="admin.html">Admin</a>
         </div>
       </div>
+      <a class="directory" href="directory.html">Directory</a>
+      <a class="profile-btn" href="profile.html">Create Driver Profile</a>
+      <div class="sub-tab" onclick="document.getElementById('sub-screen').classList.toggle('open')">Subscriptions</div>
     </nav>
+    <p class="profile-note">Enter your name and email, then subscribe to unlock tools.</p>
     <div class="countdown-banner" id="countdown-banner">
       <div class="countdown-label">Countdown to Bid Day</div>
       <div class="countdown-grid" id="countdown-grid">
@@ -210,7 +211,6 @@
         <div class="countdown-unit"><div class="countdown-num" id="cd-secs">--</div><div class="countdown-unit-label">Secs</div></div>
       </div>
     </div>
-    <p class="profile-note">Enter your name and email, then subscribe to unlock tools.</p>
     <div class="sub-screen" id="sub-screen">
       <h2>Teamsters Live Subscription</h2>
       <p>Get full access to Teamsters Live with a 7-day free trial, then $3.99 per month. Cancel anytime.</p>
@@ -228,7 +228,7 @@
     <div class="card-block">
       <p class="site-desc">For just $3.99 a month (after a free 7-day trial), Teamsters Live puts every tool Ralph's drivers need in one place. Get the live Bid Day board and driver schedules, full digital DVIR inspections with signatures and instant PDF reports, the Global DVIR Board for the whole fleet, a time clock that tracks your hours and automatically calculates gross pay (straight time, premium, overtime, and double time), safety updates with the injury-free ticker and memos, the Teamster Board for union news and discussion, team chat, member directory, and store locations. Less than the price of a coffee — all the tools that used to be paper, spreadsheets, and guesswork, now in your pocket. Start your free trial today and stay informed, safe, and connected.</p>
     </div>
-    <div class="version">12.17.26 V0.29</div>
+    <div class="version">12.17.26 V0.30</div>
   </div>
   <div class="badge-area"></div>
   <script src="user-bar.js"></script>
@@ -334,7 +334,7 @@
       }
     }
 
-    var APP_VERSION = "12.17.26 V0.29";
+    var APP_VERSION = "12.17.26 V0.30";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
