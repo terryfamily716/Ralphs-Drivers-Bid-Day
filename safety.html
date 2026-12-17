@@ -214,7 +214,7 @@
       y += lines.length * 6 + 15;
       doc.setFontSize(9);
       doc.setTextColor(120);
-      doc.text("Saved from Bid Day Live Safety Board - " + new Date().toLocaleString(), 20, 270);
+      doc.text("Saved from Teamsters Live Safety Board - " + new Date().toLocaleString(), 20, 270);
       var fname = "safety-concern-" + (name || "driver").replace(/[^a-zA-Z0-9]/g, "_") + ".pdf";
       doc.save(fname);
     } catch (e) {
