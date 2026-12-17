@@ -130,22 +130,24 @@
     .brand-title h1 img { width: auto; height: 15cqw; max-height: 92px; flex: 0 0 auto; margin: 0; }
     .brand-title h1 img:first-child,
     .brand-title h1 img:last-child { margin: 0; }
-    .top-tabs { display: flex; justify-content: center; align-items: stretch; gap: 8px; width: 100%; max-width: 640px; margin: 0 auto 16px; }
-    .top-tabs > a, .top-tabs .menu-btn { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px 4px; height: 38.9px; background: #ef4444; border: 2px solid #ef4444; border-radius: 8px; color: #fff; font-size: 17px; font-weight: 700; text-decoration: none; line-height: 1.05; letter-spacing: 0; }
-    .top-tabs > a.teamster-tab { width: auto; max-width: none; margin: 0; }
-    .top-tabs .menu-wrap { position: relative; flex: 1 1 0; min-width: 0; width: auto; max-width: none; margin: 0; display: flex; }
+    .top-tabs { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 8px; width: 100%; max-width: 640px; margin: 0 auto 16px; }
+    .top-tabs > a, .top-tabs .menu-btn { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px 4px; height: 38.9px; background: #003594; border: 2px solid #60a5fa; border-radius: 8px; color: #fff; font-size: 22px; font-weight: 700; text-decoration: none; line-height: 1.05; letter-spacing: 0; }
+    .top-tabs > a, .top-tabs .menu-wrap { flex: 0 0 calc((100% - 8px) / 2); width: calc((100% - 8px) / 2); max-width: calc((100% - 8px) / 2); }
+    .top-tabs > a.teamster-tab { margin: 0; }
+    .top-tabs .menu-wrap { position: relative; min-width: 0; margin: 0; display: flex; }
     .top-tabs .menu-btn { width: 100%; cursor: pointer; font-family: inherit; animation: none; }
     .top-tabs .menu-list { left: auto; right: 0; width: max(100%, 220px); border-top: 3px solid #ef4444; border-radius: 10px; margin-top: 4px; z-index: 20; }
     .top-tabs .menu-list a { padding: 10px; font-size: 15px; }
     @media (max-width: 480px) {
       .top-tabs { gap: 5px; }
+      .top-tabs > a, .top-tabs .menu-wrap { flex-basis: calc((100% - 5px) / 2); width: calc((100% - 5px) / 2); max-width: calc((100% - 5px) / 2); }
       .top-tabs > a, .top-tabs .menu-btn { padding: 3px 2px; height: 47.3px; font-size: 15px; }
     }
     @media (min-width: 481px) and (max-width: 597px) {
       .top-tabs > a, .top-tabs .menu-btn { height: 53.9px; font-size: 22px; }
     }
     @media (max-width: 359px) {
-      .top-tabs > a, .top-tabs .menu-btn { font-size: 12px; }
+      .top-tabs > a, .top-tabs .menu-btn { font-size: 15px; }
     }
     .profile-sub-tabs { display: flex; justify-content: center; align-items: stretch; gap: 8px; width: 100%; max-width: 640px; margin: 0 auto 12px; }
     .profile-sub-tabs .profile-btn,
@@ -173,7 +175,7 @@
     </div>
     <nav class="top-tabs" aria-label="Page tabs">
       <a class="global" href="global-dvir.html">Global DVIR</a>
-      <a class="directory" href="directory.html">Member Directory</a>
+      <a class="directory" href="directory.html">Directory</a>
       <a class="teamster-tab" href="teamster-board.html">Teamster Board</a>
       <div class="menu-wrap">
         <button class="menu-btn" onclick="document.querySelector('.menu-list').classList.toggle('open')">Menu</button>
@@ -223,7 +225,7 @@
     <div class="card-block">
       <p class="site-desc">For just $3.99 a month (after a free 7-day trial), Teamsters Live puts every tool Ralph's drivers need in one place. Get the live Bid Day board and driver schedules, full digital DVIR inspections with signatures and instant PDF reports, the Global DVIR Board for the whole fleet, a time clock that tracks your hours and automatically calculates gross pay (straight time, premium, overtime, and double time), safety updates with the injury-free ticker and memos, the Teamster Board for union news and discussion, team chat, member directory, and store locations. Less than the price of a coffee — all the tools that used to be paper, spreadsheets, and guesswork, now in your pocket. Start your free trial today and stay informed, safe, and connected.</p>
     </div>
-    <div class="version">12.17.26 V0.25</div>
+    <div class="version">12.17.26 V0.26</div>
   </div>
   <div class="badge-area"></div>
   <script src="user-bar.js"></script>
@@ -329,7 +331,7 @@
       }
     }
 
-    var APP_VERSION = "12.17.26 V0.25";
+    var APP_VERSION = "12.17.26 V0.26";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
