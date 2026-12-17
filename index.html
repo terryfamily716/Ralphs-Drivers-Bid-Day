@@ -144,12 +144,12 @@
     }
     .profile-sub-tabs { display: flex; justify-content: center; align-items: stretch; gap: 8px; width: 100%; max-width: 640px; margin: 0 auto 12px; }
     .profile-sub-tabs .profile-btn,
-    .profile-sub-tabs .sub-tab { flex: 1 1 0; min-width: 0; width: auto; max-width: none; margin: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px 4px; background: #ef4444; border: 2px solid #60a5fa; border-radius: 8px; color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; line-height: 1.15; letter-spacing: 0; cursor: pointer; }
+    .profile-sub-tabs .sub-tab { flex: 1 1 0; min-width: 0; width: auto; max-width: none; margin: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px 4px; background: #ef4444; border: 2px solid #60a5fa; border-radius: 8px; color: #fff; font-size: 22px; font-weight: 700; text-decoration: none; line-height: 1.05; letter-spacing: 0; cursor: pointer; }
     .profile-sub-tabs + .profile-note { margin: 0 0 16px; }
     @media (max-width: 480px) {
       .profile-sub-tabs { gap: 5px; }
       .profile-sub-tabs .profile-btn,
-      .profile-sub-tabs .sub-tab { padding: 9px 2px; font-size: 11px; }
+      .profile-sub-tabs .sub-tab { padding: 3px 2px; font-size: 15px; }
     }
     .version { color: #FFD700; font-size: clamp(12px, 3vw, 16px); font-weight: 600; margin-bottom: 16px; }
     .badge-area { margin-top: auto; padding: 16px; text-align: center; }
@@ -218,7 +218,7 @@
     <div class="card-block">
       <p class="site-desc">For just $3.99 a month (after a free 7-day trial), Teamsters Live puts every tool Ralph's drivers need in one place. Get the live Bid Day board and driver schedules, full digital DVIR inspections with signatures and instant PDF reports, the Global DVIR Board for the whole fleet, a time clock that tracks your hours and automatically calculates gross pay (straight time, premium, overtime, and double time), safety updates with the injury-free ticker and memos, the Teamster Board for union news and discussion, team chat, member directory, and store locations. Less than the price of a coffee — all the tools that used to be paper, spreadsheets, and guesswork, now in your pocket. Start your free trial today and stay informed, safe, and connected.</p>
     </div>
-    <div class="version">12.17.26 V0.22</div>
+    <div class="version">12.17.26 V0.23</div>
   </div>
   <div class="badge-area"></div>
   <script src="user-bar.js"></script>
@@ -324,7 +324,7 @@
       }
     }
 
-    var APP_VERSION = "12.17.26 V0.22";
+    var APP_VERSION = "12.17.26 V0.23";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
@@ -393,5 +393,21 @@
   </script>
   <script src="https://resources.infolinks.com/js/infolinks_main.js"></script>
   -->
+
+  <script>
+    (function () {
+      function matchProfileSubTabHeight() {
+        var top = document.querySelector(".top-tabs > a");
+        var tabs = document.querySelectorAll(".profile-sub-tabs .profile-btn, .profile-sub-tabs .sub-tab");
+        if (!top || !tabs.length) return;
+        var h = top.getBoundingClientRect().height;
+        for (var i = 0; i < tabs.length; i++) tabs[i].style.height = h + "px";
+      }
+      window.addEventListener("resize", matchProfileSubTabHeight);
+      window.addEventListener("load", matchProfileSubTabHeight);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(matchProfileSubTabHeight);
+      matchProfileSubTabHeight();
+    })();
+  </script>
 </body>
 </html>
