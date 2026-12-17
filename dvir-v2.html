@@ -61,7 +61,7 @@
 </head>
 <body>
   <header>
-    <h1>Ralph's Drivers DVIR</h1>
+    <h1>Teamsters Live DVIR</h1>
     <p>Digital inspection reports for trucking fleets</p>
   </header>
   <div class="info-row">
@@ -134,7 +134,7 @@
     </div>
   </div>
   <button class="pdf-btn" onclick="generatePDF()">Download PDF & Submit to Board</button>
-  <a class="back-link" href="index.html">&larr; Back to Bid Day Live</a>
+  <a class="back-link" href="index.html">&larr; Back to Teamsters Live</a>
   <div class="footer">FMCSA requires retention of DVIRs for a minimum of 90 days (49 CFR 396.11). Data retained 90 days. Checklist per 49 CFR 396 Appendix G. 12.11.26 V0.19</div>
   <script src="dvir-gate.js"></script>
   <script>
@@ -357,7 +357,7 @@
       var jsPDF = window.jspdf.jsPDF;
       var doc = new jsPDF();
       doc.setFontSize(18);
-      doc.text("Ralph's Drivers DVIR", 105, 20, { align: "center" });
+      doc.text("Teamsters Live DVIR", 105, 20, { align: "center" });
       doc.setFontSize(12);
       doc.text("Digital inspection reports for trucking fleets", 105, 28, { align: "center" });
       doc.setFontSize(11);
