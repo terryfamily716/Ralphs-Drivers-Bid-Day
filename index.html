@@ -135,6 +135,7 @@
     .top-tabs > a.teamster-tab { width: auto; max-width: none; margin: 0; }
     .top-tabs .menu-wrap { position: relative; flex: 1 1 0; min-width: 0; width: auto; max-width: none; margin: 0; display: flex; }
     .top-tabs .menu-btn { width: 100%; cursor: pointer; font-family: inherit; animation: none; }
+    .top-tabs .tab-label { display: inline-block; transform: scale(0.5); transform-origin: center center; }
     .top-tabs .menu-list { left: auto; right: 0; width: max(100%, 220px); border-top: 3px solid #ef4444; border-radius: 10px; margin-top: 4px; z-index: 20; }
     .top-tabs .menu-list a { padding: 10px; font-size: 15px; }
     @media (max-width: 480px) {
@@ -166,11 +167,11 @@
       <h1><span class="brand-words"><span class="brand-line brand-teamsters">Teamsters</span><span class="brand-live-row"><img src="https://upload.wikimedia.org/wikipedia/en/d/d4/Teamsters_Union_Logo.svg" alt="Teamsters logo"><span class="brand-line brand-live">Live</span><img src="https://upload.wikimedia.org/wikipedia/en/d/d4/Teamsters_Union_Logo.svg" alt="Teamsters logo"></span></span></h1>
     </div>
     <nav class="top-tabs" aria-label="Page tabs">
-      <a class="global" href="global-dvir.html">Global DVIR</a>
-      <a class="directory" href="directory.html">Member Directory</a>
-      <a class="teamster-tab" href="teamster-board.html">Teamster Board</a>
+      <a class="global" href="global-dvir.html"><span class="tab-label">Global DVIR</span></a>
+      <a class="directory" href="directory.html"><span class="tab-label">Member Directory</span></a>
+      <a class="teamster-tab" href="teamster-board.html"><span class="tab-label">Teamster Board</span></a>
       <div class="menu-wrap">
-        <button class="menu-btn" onclick="document.querySelector('.menu-list').classList.toggle('open')">Menu</button>
+        <button class="menu-btn" onclick="document.querySelector('.menu-list').classList.toggle('open')"><span class="tab-label">Menu</span></button>
         <div class="menu-list">
           <a class="safety" href="safety.html">Safety</a>
           <a class="memos" href="memos.html">Driver Memos</a>
@@ -217,7 +218,7 @@
     <div class="card-block">
       <p class="site-desc">For just $3.99 a month (after a free 7-day trial), Teamsters Live puts every tool Ralph's drivers need in one place. Get the live Bid Day board and driver schedules, full digital DVIR inspections with signatures and instant PDF reports, the Global DVIR Board for the whole fleet, a time clock that tracks your hours and automatically calculates gross pay (straight time, premium, overtime, and double time), safety updates with the injury-free ticker and memos, the Teamster Board for union news and discussion, team chat, member directory, and store locations. Less than the price of a coffee — all the tools that used to be paper, spreadsheets, and guesswork, now in your pocket. Start your free trial today and stay informed, safe, and connected.</p>
     </div>
-    <div class="version">12.17.26 V0.21</div>
+    <div class="version">12.17.26 V0.22</div>
   </div>
   <div class="badge-area"></div>
   <script src="user-bar.js"></script>
@@ -323,7 +324,7 @@
       }
     }
 
-    var APP_VERSION = "12.17.26 V0.21";
+    var APP_VERSION = "12.17.26 V0.22";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
