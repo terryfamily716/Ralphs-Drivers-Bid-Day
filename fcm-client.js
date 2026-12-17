@@ -66,7 +66,6 @@ var fcmClient = (function() {
   }
 
   function init() {
-    injectToggle();
     if (isOn()) {
       initMessaging();
     }
