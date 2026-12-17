@@ -87,4 +87,4 @@ exports.onNewDM = functions.database
       webpush: { fcmOptions: { link: "/chat.html?dm=" + pairKey } }
     });
   });
-//test
+
