@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grievance Form - Prototype</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #1a1a1a; color: #fff; padding: 20px; max-width: 800px; margin: 0 auto; }
+    h1 { font-size: 28px; color: #ef4444; margin-bottom: 6px; }
+    .subtitle { color: #888; font-size: 14px; margin-bottom: 24px; }
+    .form-section { background: #0d0d0d; border: 1px solid #333; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    .form-section h2 { font-size: 16px; color: #60a5fa; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+    label { display: block; font-size: 13px; color: #aaa; margin-bottom: 4px; margin-top: 10px; }
+    label:first-of-type { margin-top: 0; }
+    input[type="text"], input[type="date"], input[type="number"], textarea, select {
+      width: 100%; padding: 10px 12px; background: #1a1a1a; border: 2px solid #333; border-radius: 8px; color: #fff; font-size: 15px;
+    }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: #ef4444; }
+    textarea { min-height: 100px; resize: vertical; }
+    .row { display: flex; gap: 12px; }
+    .row > div { flex: 1; }
+    .sig-box { border: 2px dashed #444; border-radius: 8px; min-height: 70px; display: flex; align-items: flex-end; padding: 8px; color: #555; font-size: 13px; }
+    .photo-box { border: 2px dashed #444; border-radius: 8px; min-height: 120px; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #555; font-size: 14px; cursor: pointer; }
+    .photo-box:hover { border-color: #ef4444; color: #ef4444; }
+    .submit-btn { width: 100%; padding: 14px; background: #ef4444; border: none; border-radius: 10px; color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+    .submit-btn:active { background: #dc2626; }
+    .note { font-size: 12px; color: #666; margin-top: 16px; text-align: center; }
+  </style>
+</head>
+<body>
+  <h1>UNION GRIEVANCE FORM</h1>
+  <div class="subtitle">PROTOTYPE - Not yet connected to database</div>
+
+  <div class="form-section">
+    <h2>Grievant Information</h2>
+    <div class="row">
+      <div>
+        <label>Full Name</label>
+        <input type="text" placeholder="First Last">
+      </div>
+      <div>
+        <label>Employee Number</label>
+        <input type="text" placeholder="Emp #">
+      </div>
+    </div>
+    <label>Classification / Job Title</label>
+    <input type="text" placeholder="e.g. Class A Driver">
+    <label>Date Filed</label>
+    <input type="date">
+  </div>
+
+  <div class="form-section">
+    <h2>Incident Details</h2>
+    <label>Date of Incident</label>
+    <input type="date">
+    <label>Contract Article / Section Violated</label>
+    <input type="text" placeholder="e.g. Article 12, Section 4">
+    <label>Description of Violation</label>
+    <textarea placeholder="Describe what happened, who was involved, and where..."></textarea>
+  </div>
+
+  <div class="form-section">
+    <h2>Remedy Requested</h2>
+    <textarea placeholder="What resolution are you seeking?"></textarea>
+  </div>
+
+  <div class="form-section">
+    <h2>Supporting Documentation</h2>
+    <div class="photo-box">
+      📷 Tap to attach photos or files<br>
+      <span style="font-size:12px">PDF, JPG, PNG supported</span>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h2>Signatures</h2>
+    <label>Driver Signature</label>
+    <div class="sig-box">Sign here</div>
+    <label>Date</label>
+    <input type="date">
+    <label>Steward Signature</label>
+    <div class="sig-box">Sign here</div>
+    <label>Date Received</label>
+    <input type="date">
+    <label>Management Signature</label>
+    <div class="sig-box">Sign here</div>
+    <label>Date Acknowledged</label>
+    <input type="date">
+  </div>
+
+  <button class="submit-btn">Submit Grievance</button>
+  <div class="note">Prototype only - form does not save data yet</div>
+</body>
+</html>
