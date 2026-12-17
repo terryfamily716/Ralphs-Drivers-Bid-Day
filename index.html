@@ -34,7 +34,7 @@
     .brand-title img:first-child { justify-self: end; margin-right: calc(var(--title-w) * 0.16); }
     .brand-title img:last-child { justify-self: start; margin-left: calc(var(--title-w) * 0.16); }
     .brand-title h1 { container-type: inline-size; width: min(640px, calc(100vw - 80px)); max-width: none; justify-self: center; font-weight: 800; color: #000; letter-spacing: 1px; background: #fff3a0; padding: 10px 2px 14px; border-radius: 12px; line-height: 0.95; }
-    .brand-title h1 .brand-words { display: inline-block; animation: title-letter-pulse 2.2s ease-in-out infinite; }
+    .brand-title h1 .brand-words { display: inline-block; }
     .brand-title h1 .brand-line { display: block; white-space: nowrap; }
     .brand-title h1 .brand-teamsters { font-size: 19.1cqw; }
     .brand-title h1 .brand-live { font-size: 19.1cqw; }
@@ -52,13 +52,6 @@
       .brand-title h1 { width: min(640px, calc(100vw - 80px)); max-width: none; justify-self: center; padding: 8px 2px 10px; }
       .brand-title h1 .brand-teamsters,
       .brand-title h1 .brand-live { font-size: 19.1cqw; }
-    }
-    @keyframes title-letter-pulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.3); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .brand-title h1 span { animation: none; }
     }
     .countdown-banner { width: 100%; max-width: 640px; margin-bottom: 24px; padding: 16px 12px; background: #0d0d0d; border: 3px solid #ef4444; border-radius: 10px; }
     .brand-title { margin-top: 18px; }
@@ -130,6 +123,13 @@
     .menu-list a.attendance { color: #facc15; }
     .menu-list a:active { background: #1a1a1a; }
     .site-desc { width: 100%; font-size: clamp(18px, 5vw, 26px); color: #ddd; font-weight: 600; line-height: 1.6; padding: 20px; background: #0d0d0d; border: 3px solid #ef4444; border-radius: 10px; }
+    .brand-title { display: flex; justify-content: center; }
+    .brand-title h1 .brand-words { width: 100%; }
+    .brand-title h1 .brand-live-row { display: flex; align-items: center; justify-content: center; gap: 4%; }
+    .brand-title h1 .brand-live-row .brand-live { display: block; }
+    .brand-title h1 img { width: auto; height: 15cqw; max-height: 92px; flex: 0 0 auto; margin: 0; }
+    .brand-title h1 img:first-child,
+    .brand-title h1 img:last-child { margin: 0; }
     .version { color: #FFD700; font-size: clamp(12px, 3vw, 16px); font-weight: 600; margin-bottom: 16px; }
     .badge-area { margin-top: auto; padding: 16px; text-align: center; }
     .unread-badge { display: inline-block; background: #ef4444; color: #fff; font-size: 12px; font-weight: 800; border-radius: 50%; min-width: 20px; height: 20px; line-height: 20px; text-align: center; margin-left: 6px; vertical-align: middle; }
@@ -143,9 +143,7 @@
 <body>
   <div class="hero">
     <div class="brand-title">
-      <img src="https://upload.wikimedia.org/wikipedia/en/d/d4/Teamsters_Union_Logo.svg" alt="Teamsters logo">
-      <h1><span class="brand-words"><span class="brand-line brand-teamsters">Teamsters</span><span class="brand-line brand-live">Live</span></span></h1>
-      <img src="https://upload.wikimedia.org/wikipedia/en/d/d4/Teamsters_Union_Logo.svg" alt="Teamsters logo">
+      <h1><span class="brand-words"><span class="brand-line brand-teamsters">Teamsters</span><span class="brand-live-row"><img src="https://upload.wikimedia.org/wikipedia/en/d/d4/Teamsters_Union_Logo.svg" alt="Teamsters logo"><span class="brand-line brand-live">Live</span><img src="https://upload.wikimedia.org/wikipedia/en/d/d4/Teamsters_Union_Logo.svg" alt="Teamsters logo"></span></span></h1>
     </div>
     <div class="countdown-banner" id="countdown-banner">
       <div class="countdown-label">Countdown to Bid Day</div>
@@ -199,7 +197,7 @@
     <div class="card-block">
       <p class="site-desc">For just $3.99 a month (after a free 7-day trial), Teamsters Live puts every tool Ralph's drivers need in one place. Get the live Bid Day board and driver schedules, full digital DVIR inspections with signatures and instant PDF reports, the Global DVIR Board for the whole fleet, a time clock that tracks your hours and automatically calculates gross pay (straight time, premium, overtime, and double time), safety updates with the injury-free ticker and memos, the Teamster Board for union news and discussion, team chat, member directory, and store locations. Less than the price of a coffee — all the tools that used to be paper, spreadsheets, and guesswork, now in your pocket. Start your free trial today and stay informed, safe, and connected.</p>
     </div>
-    <div class="version">12.17.26 V0.16</div>
+    <div class="version">12.17.26 V0.17</div>
   </div>
   <div class="badge-area"></div>
   <script src="user-bar.js"></script>
@@ -305,7 +303,7 @@
       }
     }
 
-    var APP_VERSION = "12.17.26 V0.16";
+    var APP_VERSION = "12.17.26 V0.17";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
