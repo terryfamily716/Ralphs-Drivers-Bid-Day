@@ -107,21 +107,22 @@
     .menu-wrap { position: relative; width: 100%; max-width: 640px; margin: 0 auto 24px; }
     .menu-btn { display: block; width: 100%; text-align: center; padding: 16px; background: #0d0d0d; border: 3px solid #ef4444; border-radius: 10px; color: #fff; font-size: 20px; font-weight: 700; cursor: pointer; animation: menuBorderCycle 3s infinite; }
     .menu-btn:active { background: #1a1a1a; }
-    .menu-list { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 10; background: #0d0d0d; border: 3px solid #ef4444; border-top: none; border-radius: 0 0 10px 10px; }
+    .menu-list { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 10; background: #fff3a0; border: 3px solid #003594; border-top: none; border-radius: 0 0 10px 10px; }
     .menu-list.open { display: block; }
-    .menu-list a { display: block; text-align: center; padding: 14px; color: #fff; text-decoration: none; font-size: 18px; font-weight: 700; border-bottom: 1px solid #333; }
+    .menu-list a { display: block; text-align: center; padding: 14px; color: #003594; text-decoration: none; font-size: 18px; font-weight: 700; border-bottom: 1px solid #003594; }
     .menu-list a:last-child { border-bottom: none; }
-    .menu-list a.memos { color: #facc15; }
-    .menu-list a.tabs { color: #60a5fa; }
-    .menu-list a.schedule { color: #4ade80; }
-    .menu-list a.dvir { color: #f97316; }
-    .menu-list a.chat { color: #2dd4bf; }
-    .menu-list a.stores { color: #a78bfa; }
-    .menu-list a.admin { color: #ef4444; }
-    .menu-list a.safety { color: #ef4444; }
-    .menu-list a.personal { color: #facc15; }
-    .menu-list a.attendance { color: #facc15; }
-    .menu-list a:active { background: #1a1a1a; }
+    .menu-list a.memos,
+    .menu-list a.tabs,
+    .menu-list a.schedule,
+    .menu-list a.timeclock,
+    .menu-list a.dvir,
+    .menu-list a.chat,
+    .menu-list a.stores,
+    .menu-list a.admin,
+    .menu-list a.safety,
+    .menu-list a.personal,
+    .menu-list a.attendance { color: #003594; }
+    .menu-list a:active { background: #ffe978; }
     .site-desc { width: 100%; font-size: clamp(18px, 5vw, 26px); color: #ddd; font-weight: 600; line-height: 1.6; padding: 20px; background: #0d0d0d; border: 3px solid #ef4444; border-radius: 10px; }
     .brand-title { display: flex; justify-content: center; }
     .brand-title h1 .brand-words { width: 100%; }
@@ -135,7 +136,7 @@
     .top-tabs > a.teamster-tab { margin: 0; }
     .top-tabs .menu-wrap { position: relative; min-width: 0; margin: 0; display: flex; }
     .top-tabs .menu-btn { width: 100%; cursor: pointer; font-family: inherit; animation: none; }
-    .top-tabs .menu-list { left: auto; right: 0; width: max(100%, 220px); border-top: 3px solid #ef4444; border-radius: 10px; margin-top: 4px; z-index: 20; }
+    .top-tabs .menu-list { left: auto; right: 0; width: max(100%, 220px); border-top: 3px solid #003594; border-radius: 10px; margin-top: 4px; z-index: 20; }
     .top-tabs .menu-list a { padding: 10px; font-size: 15px; }
     @media (max-width: 480px) {
       .top-tabs { gap: 5px; }
@@ -207,7 +208,7 @@
           <a class="memos" href="memos.html">Driver Memos</a>
           <a class="tabs" href="tabs.html">Teamsters Live Tabs</a>
           <a class="schedule" href="schedule.html">Driver Schedule</a>
-          <a class="timeclock" href="time-clock.html" style="color:#4ade80;">Time Clock</a>
+          <a class="timeclock" href="time-clock.html">Time Clock</a>
           <a class="attendance" href="attendance-tracker.html">Attendance Tracker</a>
           <a class="dvir" href="dvir-v3.html">DVIR</a>
           <a class="personal" href="personal.html">Personal</a>
@@ -247,7 +248,7 @@
     <div class="card-block">
       <p class="site-desc">For just $3.99 a month (after a free 7-day trial), Teamsters Live puts every tool Ralph's drivers need in one place. Get the live Bid Day board and driver schedules, full digital DVIR inspections with signatures and instant PDF reports, the Global DVIR Board for the whole fleet, a time clock that tracks your hours and automatically calculates gross pay (straight time, premium, overtime, and double time), safety updates with the injury-free ticker and memos, the Teamster Board for union news and discussion, team chat, member directory, and store locations. Less than the price of a coffee — all the tools that used to be paper, spreadsheets, and guesswork, now in your pocket. Start your free trial today and stay informed, safe, and connected.</p>
     </div>
-    <div class="version">12.17.26 V0.35</div>
+    <div class="version">12.17.26 V0.36</div>
   </div>
   <div class="badge-area"></div>
   <script src="user-bar.js"></script>
@@ -353,7 +354,7 @@
       }
     }
 
-    var APP_VERSION = "12.17.26 V0.35";
+    var APP_VERSION = "12.17.26 V0.36";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
