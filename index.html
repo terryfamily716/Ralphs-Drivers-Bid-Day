@@ -118,6 +118,7 @@
     .menu-list a.dvir,
     .menu-list a.chat,
     .menu-list a.stores,
+    .menu-list a.map-locations,
     .menu-list a.admin,
     .menu-list a.safety,
     .menu-list a.personal,
@@ -216,6 +217,7 @@
           <a class="personal" href="personal.html">Personal</a>
           <a class="chat" href="chat.html">Chat</a>
           <a class="stores" href="https://ralphsdrivers.weebly.com/1-99.html" target="_blank">Store Locations</a>
+          <a class="map-locations" href="https://terryfamily716.github.io/Ralphs-Food4Less-Map/" target="_blank">Map Locations</a>
           <a class="admin" href="admin.html">Admin</a>
         </div>
       </div>
@@ -250,7 +252,7 @@
     <div class="card-block">
       <p class="site-desc">For just $3.99 a month (after a free 7-day trial), Teamsters Live puts every tool Ralph's drivers need in one place. Get the live Bid Day board and driver schedules, full digital DVIR inspections with signatures and instant PDF reports, the Global DVIR Board for the whole fleet, a time clock that tracks your hours and automatically calculates gross pay (straight time, premium, overtime, and double time), safety updates with the injury-free ticker and memos, the Teamster Board for union news and discussion, team chat, member directory, and store locations. Less than the price of a coffee — all the tools that used to be paper, spreadsheets, and guesswork, now in your pocket. Start your free trial today and stay informed, safe, and connected.</p>
     </div>
-    <div class="version">12.17.26 V0.41</div>
+    <div class="version">12.18.26 V0.42</div>
   </div>
   <div class="badge-area"></div>
   <script src="user-bar.js"></script>
@@ -403,7 +405,7 @@
       if (!document.hidden) refreshUnreadFromPush();
     });
 
-    var APP_VERSION = "12.17.26 V0.41";
+    var APP_VERSION = "12.18.26 V0.42";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
