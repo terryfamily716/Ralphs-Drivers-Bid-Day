@@ -53,7 +53,7 @@
       .brand-title h1 .brand-teamsters,
       .brand-title h1 .brand-live { font-size: 19.1cqw; }
     }
-    .countdown-banner { width: 100%; max-width: 640px; margin-bottom: 24px; padding: 16px 12px; background: #0d0d0d; border: 3px solid #facc15; border-radius: 10px; }
+    .countdown-banner { width: 100%; max-width: 640px; margin-bottom: 24px; padding: 16px 12px; background: #0d0d0d; border: 3px solid #003594; border-radius: 10px; }
     .brand-title { margin-top: 18px; }
     .countdown-label { font-size: clamp(20px, 5.5vw, 32px); font-weight: 700; color: #fff; margin-bottom: 12px; letter-spacing: 1px; }
     .countdown-grid { display: flex; justify-content: center; gap: clamp(8px, 3vw, 20px); }
@@ -83,13 +83,13 @@
     .sub-monthly { background: #0d0d0d; border: 3px solid #facc15; color: #facc15; }
     .sub-option:active { opacity: 0.8; }
     .sub-close { display: block; margin-top: 16px; color: #888; font-size: 16px; cursor: pointer; text-decoration: underline; }
-    .promo-banner { width: 100%; max-width: 640px; margin-bottom: 24px; padding: 16px 20px; background: #0d0d0d; border: 3px solid #facc15; border-radius: 10px; text-align: center; animation: pulse 1.5s infinite; }
+    .promo-banner { width: 100%; max-width: 640px; margin-bottom: 24px; padding: 16px 20px; background: #0d0d0d; border: 3px solid #003594; border-radius: 10px; text-align: center; animation: pulse 1.5s infinite; }
     .promo-banner a { color: #facc15; font-size: clamp(18px, 4.5vw, 22px); font-weight: 800; text-decoration: none; display: block; }
     .promo-banner .code { color: #FFD700; font-size: clamp(20px, 5vw, 26px); font-weight: 900; letter-spacing: 2px; margin: 8px 0; }
     .promo-banner .note { font-size: 14px; color: #ddd; margin-top: 6px; }
     @keyframes pulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7); border-color: #facc15; }
-      50% { box-shadow: 0 0 0 8px rgba(250, 204, 21, 0); border-color: #FFD700; }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7); border-color: #003594; }
+      50% { box-shadow: 0 0 0 8px rgba(250, 204, 21, 0); border-color: #003594; }
     }
     @keyframes menuBorderCycle {
       0%, 100% { border-color: #ef4444; }
@@ -248,7 +248,7 @@
     <div class="card-block">
       <p class="site-desc">For just $3.99 a month (after a free 7-day trial), Teamsters Live puts every tool Ralph's drivers need in one place. Get the live Bid Day board and driver schedules, full digital DVIR inspections with signatures and instant PDF reports, the Global DVIR Board for the whole fleet, a time clock that tracks your hours and automatically calculates gross pay (straight time, premium, overtime, and double time), safety updates with the injury-free ticker and memos, the Teamster Board for union news and discussion, team chat, member directory, and store locations. Less than the price of a coffee — all the tools that used to be paper, spreadsheets, and guesswork, now in your pocket. Start your free trial today and stay informed, safe, and connected.</p>
     </div>
-    <div class="version">12.17.26 V0.39</div>
+    <div class="version">12.17.26 V0.40</div>
   </div>
   <div class="badge-area"></div>
   <script src="user-bar.js"></script>
@@ -354,7 +354,7 @@
       }
     }
 
-    var APP_VERSION = "12.17.26 V0.39";
+    var APP_VERSION = "12.17.26 V0.40";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);
