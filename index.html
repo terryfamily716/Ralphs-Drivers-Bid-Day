@@ -186,6 +186,8 @@
     .version { color: #FFD700; font-size: clamp(12px, 3vw, 16px); font-weight: 600; margin-bottom: 16px; }
     .badge-area { margin-top: auto; padding: 16px; text-align: center; }
     .unread-badge { display: inline-block; background: #ef4444; color: #fff; font-size: 12px; font-weight: 800; border-radius: 50%; min-width: 20px; height: 20px; line-height: 20px; text-align: center; margin-left: 6px; vertical-align: middle; }
+    .top-tabs .menu-btn { position: relative; overflow: visible; }
+    .top-tabs .menu-btn > .unread-badge { position: absolute; top: 3px; right: 3px; margin-left: 0; min-width: 22px; height: 22px; line-height: 22px; padding: 0 5px; border-radius: 999px; z-index: 6; pointer-events: none; box-shadow: 0 0 0 2px #ffffff; }
   </style>
   <script data-goatcounter="https://terryfamily.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -248,7 +250,7 @@
     <div class="card-block">
       <p class="site-desc">For just $3.99 a month (after a free 7-day trial), Teamsters Live puts every tool Ralph's drivers need in one place. Get the live Bid Day board and driver schedules, full digital DVIR inspections with signatures and instant PDF reports, the Global DVIR Board for the whole fleet, a time clock that tracks your hours and automatically calculates gross pay (straight time, premium, overtime, and double time), safety updates with the injury-free ticker and memos, the Teamster Board for union news and discussion, team chat, member directory, and store locations. Less than the price of a coffee — all the tools that used to be paper, spreadsheets, and guesswork, now in your pocket. Start your free trial today and stay informed, safe, and connected.</p>
     </div>
-    <div class="version">12.17.26 V0.40</div>
+    <div class="version">12.17.26 V0.41</div>
   </div>
   <div class="badge-area"></div>
   <script src="user-bar.js"></script>
@@ -268,47 +270,88 @@
     var db = firebase.database();
     var myUid = "";
     var myLastSeen = 0;
+    var myName = "";
     var unreadCount = 0;
+    var chatMsgs = [];
+    var dmMsgs = [];
+    var chatReady = false;
+    var dmReady = false;
+    var hadUser = false;
+
+    function savedUnread() {
+      var n = parseInt(localStorage.getItem("teamsters_unread_count") || "0", 10);
+      return isNaN(n) || n < 0 ? 0 : n;
+    }
+
+    function syncAppBadge(n) {
+      try {
+        if (n > 0 && navigator.setAppBadge) navigator.setAppBadge(n);
+        else if (navigator.clearAppBadge) navigator.clearAppBadge();
+      } catch (e) {}
+    }
+
+    unreadCount = savedUnread();
+    if (unreadCount > 0) updateLandingBadges();
 
     auth.onAuthStateChanged(function(user) {
       if (user) {
         myUid = user.uid;
-        db.ref("profiles/" + myUid).once("value").then(function(snap) {
+        db.ref("profiles/" + myUid).on("value", function(snap) {
           var p = snap.val() || {};
           myLastSeen = p.lastSeen || 0;
-          checkUnread();
+          myName = ((p.firstName || "") + " " + (p.lastName || "")).trim();
+          recountUnread();
         });
-      }
-    });
-
-    function checkUnread() {
-      if (!myUid) return;
-      unreadCount = 0;
-      db.ref("bid-day-chat/messages").limitToLast(100).once("value").then(function(snap) {
-        if (snap.exists()) {
-          snap.forEach(function(child) {
-            var msg = child.val();
-            if ((msg.time || 0) > myLastSeen && msg.name) {
-              unreadCount++;
-            }
-          });
-        }
-        db.ref("bid-day-chat/dms").once("value").then(function(dsnap) {
-          if (dsnap.exists()) {
-            dsnap.forEach(function(pairSnap) {
-              var pairKey = pairSnap.key;
+        db.ref("bid-day-chat/messages").limitToLast(100).on("value", function(snap) {
+          chatMsgs = [];
+          if (snap.exists()) {
+            snap.forEach(function(child) {
+              chatMsgs.push(child.val() || {});
+            });
+          }
+          chatReady = true;
+          recountUnread();
+        });
+        db.ref("bid-day-chat/dms").on("value", function(snap) {
+          dmMsgs = [];
+          if (snap.exists() && myUid) {
+            snap.forEach(function(pairSnap) {
+              var pairKey = pairSnap.key || "";
               if (pairKey.indexOf(myUid) === -1) return;
               pairSnap.forEach(function(msgSnap) {
-                var msg = msgSnap.val();
-                if ((msg.time || 0) > myLastSeen) {
-                  unreadCount++;
-                }
+                dmMsgs.push(msgSnap.val() || {});
               });
             });
           }
-          updateLandingBadges();
+          dmReady = true;
+          recountUnread();
         });
-      });
+      } else if (hadUser) {
+        myUid = "";
+        unreadCount = 0;
+        localStorage.removeItem("teamsters_unread_count");
+        updateLandingBadges();
+        syncAppBadge(0);
+      }
+      if (user) hadUser = true;
+    });
+
+    function recountUnread() {
+      if (!myUid || !chatReady || !dmReady) return;
+      var count = 0;
+      var i;
+      for (i = 0; i < chatMsgs.length; i++) {
+        var msg = chatMsgs[i];
+        if ((msg.time || 0) > myLastSeen && msg.name && msg.name !== myName) count++;
+      }
+      for (i = 0; i < dmMsgs.length; i++) {
+        var dm = dmMsgs[i];
+        if ((dm.time || 0) > myLastSeen && dm.name && dm.name !== myName) count++;
+      }
+      unreadCount = count;
+      localStorage.setItem("teamsters_unread_count", String(unreadCount));
+      updateLandingBadges();
+      syncAppBadge(unreadCount);
     }
 
     function updateLandingBadges() {
@@ -316,45 +359,51 @@
       var chatLink = document.querySelector(".menu-list a.chat");
       var existingMenu = menuBtn ? menuBtn.querySelector(".unread-badge") : null;
       var existingChat = chatLink ? chatLink.querySelector(".unread-badge") : null;
+      var label = unreadCount > 99 ? "99+" : String(unreadCount);
       if (unreadCount > 0) {
         if (menuBtn && !existingMenu) {
           var b1 = document.createElement("span");
           b1.className = "unread-badge";
-          b1.textContent = unreadCount > 99 ? "99+" : unreadCount;
+          b1.setAttribute("aria-label", unreadCount + " unread messages");
+          b1.textContent = label;
           menuBtn.appendChild(b1);
-        } else if (existingMenu) { existingMenu.textContent = unreadCount > 99 ? "99+" : unreadCount; }
+        } else if (existingMenu) {
+          existingMenu.textContent = label;
+          existingMenu.setAttribute("aria-label", unreadCount + " unread messages");
+        }
         if (chatLink && !existingChat) {
           var b2 = document.createElement("span");
           b2.className = "unread-badge";
-          b2.textContent = unreadCount > 99 ? "99+" : unreadCount;
+          b2.textContent = label;
           chatLink.appendChild(b2);
-        } else if (existingChat) { existingChat.textContent = unreadCount > 99 ? "99+" : unreadCount; }
+        } else if (existingChat) { existingChat.textContent = label; }
       } else {
         if (existingMenu) existingMenu.remove();
         if (existingChat) existingChat.remove();
       }
     }
 
-    var menuWrap = document.querySelector(".menu-wrap");
-    if (menuWrap) {
-      var menuBtn = menuWrap.querySelector(".menu-btn");
-      if (menuBtn) {
-        menuBtn.addEventListener("click", function() {
-          var list = menuWrap.querySelector(".menu-list");
-          if (list && list.classList.contains("open")) {
-            var chatBadge = list.querySelector("a.chat .unread-badge");
-            if (chatBadge) chatBadge.remove();
-            unreadCount = 0;
-            updateLandingBadges();
-            if (myUid) {
-              db.ref("profiles/" + myUid).update({ lastSeen: firebase.database.ServerValue.TIMESTAMP });
-            }
-          }
-        });
-      }
+    function refreshUnreadFromPush() {
+      recountUnread();
     }
+    if (navigator.serviceWorker) {
+      navigator.serviceWorker.addEventListener("message", function(event) {
+        var data = event.data || {};
+        if (data.type === "chat-unread" || data.type === "dm-unread" || data.type === "chat" || data.type === "dm") {
+          refreshUnreadFromPush();
+        }
+      });
+    }
+    window.addEventListener("teamsters-push", function(event) {
+      var detail = event.detail || {};
+      var kind = detail.type || (detail.data && detail.data.type) || "";
+      if (!kind || kind === "chat" || kind === "dm") refreshUnreadFromPush();
+    });
+    document.addEventListener("visibilitychange", function() {
+      if (!document.hidden) refreshUnreadFromPush();
+    });
 
-    var APP_VERSION = "12.17.26 V0.40";
+    var APP_VERSION = "12.17.26 V0.41";
     var stored = localStorage.getItem("bidday_version");
     if (stored !== APP_VERSION) {
       localStorage.setItem("bidday_version", APP_VERSION);

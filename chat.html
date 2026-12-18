@@ -46,6 +46,11 @@
     .input-bar button:active { background: #dc2626; }
     .version { flex-shrink: 0; color: #FFD700; font-size: 11px; text-align: center; padding: 4px; }
     .unread-badge { display: inline-block; background: #ef4444; color: #fff; font-size: 12px; font-weight: 800; border-radius: 50%; min-width: 20px; height: 20px; line-height: 20px; text-align: center; margin-left: 6px; vertical-align: middle; }
+    .unread-preview { width: 100%; max-width: 420px; margin-top: 18px; text-align: left; max-height: 42vh; overflow-y: auto; background: #0d0d0d; border: 1px solid #333; border-radius: 10px; padding: 12px; }
+    .unread-preview[hidden] { display: none; }
+    .unread-preview .preview-title { color: #fff; font-size: 14px; font-weight: 800; margin-bottom: 8px; }
+    .unread-preview .msg { max-width: 100%; margin-bottom: 8px; }
+    .unread-preview .preview-empty { color: #888; font-size: 14px; }
   </style>
 </head>
 <body>
@@ -68,6 +73,7 @@
       Photos are allowed.<br>
       Messages are automatically removed after 24 hours.
     </div>
+    <div class="unread-preview" id="unread-preview" hidden></div>
   </div>
 
   <div class="chat-screen" id="chat-screen">
@@ -216,12 +222,90 @@
 
     joinBtn.addEventListener("click", joinRoom);
 
+    function markMessagesViewed() {
+      var now = Date.now();
+      lastSeen = now;
+      localStorage.setItem("bidday_lastseen", String(now));
+      localStorage.setItem("teamsters_unread_count", "0");
+      unreadCount = 0;
+      updateUnreadBadges();
+      if (myUid) {
+        db.ref("profiles/" + myUid).update({ lastSeen: firebase.database.ServerValue.TIMESTAMP });
+      }
+    }
+
+    function renderPreviewMessage(box, name, text) {
+      var div = document.createElement("div");
+      div.className = "msg them";
+      var who = document.createElement("div");
+      who.className = "who";
+      who.textContent = name || "Driver";
+      var body = document.createElement("div");
+      body.textContent = text || "";
+      div.appendChild(who);
+      div.appendChild(body);
+      box.appendChild(div);
+    }
+
+    function showReadableMessages() {
+      var box = document.getElementById("unread-preview");
+      if (!box || !db || !myUid) return;
+      if (chatScreen.classList.contains("active")) return;
+      db.ref("profiles/" + myUid).once("value").then(function(snap) {
+        var p = snap.val() || {};
+        myName = ((p.firstName || "") + " " + (p.lastName || "")).trim();
+        return db.ref("bid-day-chat/messages").limitToLast(100).once("value");
+      }).then(function(snap) {
+        var group = [];
+        if (snap && snap.exists()) {
+          snap.forEach(function(child) { group.push(child.val() || {}); });
+        }
+        return db.ref("bid-day-chat/dms").once("value").then(function(dsnap) {
+          var dms = [];
+          if (dsnap.exists()) {
+            dsnap.forEach(function(pairSnap) {
+              var pairKey = pairSnap.key || "";
+              if (pairKey.indexOf(myUid) === -1) return;
+              pairSnap.forEach(function(msgSnap) { dms.push(msgSnap.val() || {}); });
+            });
+          }
+          if (chatScreen.classList.contains("active")) return;
+          box.hidden = false;
+          box.innerHTML = "";
+          var title = document.createElement("div");
+          title.className = "preview-title";
+          title.textContent = "Recent messages";
+          box.appendChild(title);
+          var shown = 0;
+          group.forEach(function(msg) {
+            renderPreviewMessage(box, msg.name, msg.text);
+            shown++;
+          });
+          dms.forEach(function(msg) {
+            renderPreviewMessage(box, "DM from " + (msg.name || "Driver"), msg.text);
+            shown++;
+          });
+          if (!shown) {
+            var empty = document.createElement("div");
+            empty.className = "preview-empty";
+            empty.textContent = "No messages yet.";
+            box.appendChild(empty);
+          }
+          box.scrollTop = box.scrollHeight;
+          markMessagesViewed();
+        });
+      }).catch(function(err) {
+        console.error("Could not show messages", err);
+      });
+    }
+
     auth.onAuthStateChanged(function(user) {
       if (user) {
         myUid = user.uid;
         joinSub.textContent = "Welcome back - tap to enter as your profile name";
         joinBtn.disabled = false;
         if (pendingDmUid) { joinRoom(); }
+        else { showReadableMessages(); }
       } else {
         joinSub.textContent = "Sign in with your profile to start chatting";
         joinBtn.disabled = true;
@@ -246,6 +330,7 @@
         msgInput.focus();
         lastSeen = Date.now();
         localStorage.setItem("bidday_lastseen", lastSeen);
+        localStorage.setItem("teamsters_unread_count", "0");
         unreadCount = 0;
         updateUnreadBadges();
         connectFirebase();
@@ -271,6 +356,7 @@
         msgInput.focus();
         lastSeen = Date.now();
         localStorage.setItem("bidday_lastseen", lastSeen);
+        localStorage.setItem("teamsters_unread_count", "0");
         unreadCount = 0;
         updateUnreadBadges();
         connectFirebase();

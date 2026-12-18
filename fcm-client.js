@@ -46,6 +46,9 @@ var fcmClient = (function() {
     navigator.serviceWorker.register("firebase-messaging-sw.js")
       .then(function(reg) {
         messaging = firebase.messaging();
+        messaging.onMessage(function(payload) {
+          window.dispatchEvent(new CustomEvent("teamsters-push", { detail: payload || {} }));
+        });
         return Notification.requestPermission();
       })
       .then(function(permission) {
