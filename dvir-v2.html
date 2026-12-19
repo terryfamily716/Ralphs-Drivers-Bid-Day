@@ -130,7 +130,7 @@
       </div>
       <div class="sig-line">Driver Signature</div>
       <div class="sig-line">Mechanic Signature</div>
-      <div class="sig-line">Supervisor Signature</div>
+      <div class="sig-line" id="prevDriverSigLine">Previous Driver Signature</div>
     </div>
   </div>
   <button class="pdf-btn" onclick="generatePDF()">Download PDF & Submit to Board</button>
@@ -413,7 +413,12 @@
         doc.text("Driver Signature: _______________________", 20, y); y += 10;
       }
       doc.text("Mechanic Signature: _______________________", 20, y); y += 10;
-      doc.text("Supervisor Signature: _______________________", 20, y); y += 14;
+      var prevDriverLabel = "Previous Driver Signature";
+      var prevDriverEl = document.getElementById("prevDriverSigLine");
+      if (prevDriverEl && prevDriverEl.getAttribute("data-prev-driver")) {
+        prevDriverLabel += " (" + prevDriverEl.getAttribute("data-prev-driver") + ")";
+      }
+      doc.text(prevDriverLabel + ": _______________________", 20, y); y += 14;
       doc.setFontSize(9);
       doc.setTextColor(100, 100, 100);
       doc.text("FMCSA requires retention of DVIRs for a minimum of 90 days (49 CFR 396.11).", 20, y);
@@ -424,9 +429,27 @@
     // Default all green on load
     setAllPass();
 
+    // Fill first/last name from the same profile record profile.html uses.
+    // Only fills an empty field, so anything the driver typed stays. Fields stay editable.
+    function loadDriverNameFromProfile(user) {
+      if (!user) return;
+      db.ref("profiles/" + user.uid).once("value").then(function(snap) {
+        var p = snap.val() || {};
+        var first = document.getElementById("firstName");
+        var last = document.getElementById("lastName");
+        if (first && !first.value.trim() && p.firstName) first.value = p.firstName;
+        if (last && !last.value.trim() && p.lastName) last.value = p.lastName;
+      }).catch(function(err) {
+        console.error("Profile name load failed:", err);
+      });
+    }
+
     // Load signature once auth is ready
     firebase.auth().onAuthStateChanged(function(user) {
-      if (user) loadSignature();
+      if (user) {
+        loadSignature();
+        loadDriverNameFromProfile(user);
+      }
     });
   </script>
 </body>

@@ -18,6 +18,7 @@ function lookupTractorHistory() {
   var tractor = document.getElementById("tractorNum").value.trim();
   var panel = document.getElementById("gatePanel");
   if (!tractor) {
+    showPreviousDriverSignature(null);
     if (panel) panel.className = "gate-panel";
     gateAcknowledged = false;
     unlockChecklist(false);
@@ -34,6 +35,7 @@ function lookupTractorHistory() {
         }
       });
     }
+    showPreviousDriverSignature(latest);
     if (latest) {
       showGatePanel(latest, false);
     } else {
@@ -41,8 +43,21 @@ function lookupTractorHistory() {
     }
   }).catch(function(err) {
     console.error("Gate lookup failed:", err);
+    showPreviousDriverSignature(null);
     showGatePanel(null, true);
   });
+}
+
+function showPreviousDriverSignature(latest) {
+  var line = document.getElementById("prevDriverSigLine");
+  if (!line) return;
+  var name = latest && latest.driverName ? String(latest.driverName).trim() : "";
+  line.textContent = "Previous Driver Signature";
+  line.removeAttribute("data-prev-driver");
+  if (name) {
+    line.textContent = "Previous Driver Signature - " + name;
+    line.setAttribute("data-prev-driver", name);
+  }
 }
 
 function showGatePanel(data, noHistory) {
