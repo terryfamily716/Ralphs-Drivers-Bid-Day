@@ -280,6 +280,80 @@
     var dmReady = false;
     var hadUser = false;
 
+    var unreadBaselineReady = false;
+    var lastUnreadForBeep = 0;
+    var unreadAudioCtx = null;
+    var lastUnreadBeepAt = 0;
+
+    function getUnreadAudioCtx() {
+      try {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!unreadAudioCtx) unreadAudioCtx = new Ctx();
+        return unreadAudioCtx;
+      } catch (e) { return null; }
+    }
+
+    // Browsers block audio until the user interacts with the page; unlock on the first gesture.
+    function unlockUnreadAudio() {
+      try {
+        var ctx = getUnreadAudioCtx();
+        if (ctx && ctx.state === "suspended" && ctx.resume) {
+          var p = ctx.resume();
+          if (p && p.catch) p.catch(function() {});
+        }
+      } catch (e) {}
+    }
+    ["pointerdown", "touchstart", "keydown", "click"].forEach(function(evt) {
+      document.addEventListener(evt, unlockUnreadAudio, { passive: true, capture: true });
+    });
+
+    function playUnreadBeep() {
+      try {
+        var nowMs = Date.now();
+        if (nowMs - lastUnreadBeepAt < 1500) return; // one beep per batch
+        var ctx = getUnreadAudioCtx();
+        if (!ctx) return;
+        var start = function() {
+          try {
+            if (ctx.state !== "running") return; // blocked: stay silent
+            var t = ctx.currentTime;
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(880, t);
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(0.12, t + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.25);
+            lastUnreadBeepAt = Date.now();
+          } catch (e) {}
+        };
+        if (ctx.state === "suspended" && ctx.resume) {
+          var p = ctx.resume();
+          if (p && p.then) p.then(start, function() {});
+          else start();
+        } else {
+          start();
+        }
+      } catch (e) {}
+    }
+
+    // Called once per recount, after the shared unread count is updated.
+    function checkUnreadForBeep(count) {
+      if (!unreadBaselineReady) {
+        unreadBaselineReady = true; // first complete snapshot: existing unread, no beep
+        lastUnreadForBeep = count;
+        return;
+      }
+      var increased = count > lastUnreadForBeep;
+      lastUnreadForBeep = count;
+      if (increased) playUnreadBeep();
+    }
+
     function savedUnread() {
       var n = parseInt(localStorage.getItem("teamsters_unread_count") || "0", 10);
       return isNaN(n) || n < 0 ? 0 : n;
@@ -330,6 +404,9 @@
         });
       } else if (hadUser) {
         myUid = "";
+        chatReady = false;
+        dmReady = false;
+        unreadBaselineReady = false;
         unreadCount = 0;
         localStorage.removeItem("teamsters_unread_count");
         updateLandingBadges();
@@ -351,6 +428,7 @@
         if ((dm.time || 0) > myLastSeen && dm.name && dm.name !== myName) count++;
       }
       unreadCount = count;
+      checkUnreadForBeep(unreadCount);
       localStorage.setItem("teamsters_unread_count", String(unreadCount));
       updateLandingBadges();
       syncAppBadge(unreadCount);
