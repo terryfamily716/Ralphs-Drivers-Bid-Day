@@ -279,11 +279,65 @@
     var chatReady = false;
     var dmReady = false;
     var hadUser = false;
+    var profileReady = false;
 
     var unreadBaselineReady = false;
     var lastUnreadForBeep = 0;
     var unreadAudioCtx = null;
     var lastUnreadBeepAt = 0;
+    var unreadBeepAudio = null;
+    var unreadBeepAudioUnlocked = false;
+    var unreadBeepDataUri = null;
+
+    // Build a short WAV beep in memory (no sound file to load or go missing).
+    function makeUnreadBeepDataUri() {
+      if (unreadBeepDataUri) return unreadBeepDataUri;
+      var sampleRate = 22050;
+      var duration = 0.22;
+      var n = Math.floor(sampleRate * duration);
+      var dataSize = n * 2;
+      var buf = new ArrayBuffer(44 + dataSize);
+      var v = new DataView(buf);
+      function str(off, txt) { for (var i = 0; i < txt.length; i++) v.setUint8(off + i, txt.charCodeAt(i)); }
+      str(0, "RIFF"); v.setUint32(4, 36 + dataSize, true); str(8, "WAVE");
+      str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2, true);
+      v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      str(36, "data"); v.setUint32(40, dataSize, true);
+      for (var i = 0; i < n; i++) {
+        var t = i / sampleRate;
+        var attack = Math.min(1, t / 0.015);
+        var decay = Math.max(0, 1 - t / duration);
+        var sample = Math.sin(2 * Math.PI * 880 * t) * attack * decay * decay * 0.35;
+        v.setInt16(44 + i * 2, Math.round(sample * 32767), true);
+      }
+      var bytes = new Uint8Array(buf);
+      var bin = "";
+      for (var j = 0; j < bytes.length; j++) bin += String.fromCharCode(bytes[j]);
+      unreadBeepDataUri = "data:audio/wav;base64," + btoa(bin);
+      return unreadBeepDataUri;
+    }
+
+    function getUnreadBeepAudio() {
+      try {
+        if (!unreadBeepAudio) {
+          unreadBeepAudio = new Audio(makeUnreadBeepDataUri());
+          unreadBeepAudio.preload = "auto";
+          unreadBeepAudio.setAttribute("playsinline", "");
+        }
+        return unreadBeepAudio;
+      } catch (e) { return null; }
+    }
+
+    // iOS treats Web Audio as "ambient", so the Ring/Silent switch mutes it.
+    // Marking the session as playback lets the beep play with the switch on silent (Safari 16.4+).
+    function setUnreadPlaybackSession() {
+      try {
+        if (navigator.audioSession && navigator.audioSession.type !== "playback") {
+          navigator.audioSession.type = "playback";
+        }
+      } catch (e) {}
+    }
 
     function getUnreadAudioCtx() {
       try {
@@ -294,51 +348,108 @@
       } catch (e) { return null; }
     }
 
-    // Browsers block audio until the user interacts with the page; unlock on the first gesture.
+    // Browsers block audio until the user interacts with the page. On the first tap/key,
+    // unlock both the AudioContext (including iOS "interrupted") and an <audio> element.
     function unlockUnreadAudio() {
+      setUnreadPlaybackSession();
       try {
         var ctx = getUnreadAudioCtx();
-        if (ctx && ctx.state === "suspended" && ctx.resume) {
-          var p = ctx.resume();
-          if (p && p.catch) p.catch(function() {});
+        if (ctx) {
+          if (ctx.state !== "running" && ctx.resume) {
+            var p = ctx.resume();
+            if (p && p.catch) p.catch(function() {});
+          }
+          // Starting a silent buffer inside the gesture fully unlocks iOS Web Audio.
+          try {
+            var b = ctx.createBuffer(1, 1, 22050);
+            var src = ctx.createBufferSource();
+            src.buffer = b;
+            src.connect(ctx.destination);
+            src.start(0);
+          } catch (e2) {}
+        }
+      } catch (e) {}
+      try {
+        var a = getUnreadBeepAudio();
+        if (a && !unreadBeepAudioUnlocked) {
+          var wasMuted = a.muted;
+          a.muted = true;
+          var pr = a.play();
+          if (pr && pr.then) {
+            pr.then(function() {
+              try { a.pause(); a.currentTime = 0; } catch (e3) {}
+              a.muted = wasMuted;
+              unreadBeepAudioUnlocked = true;
+            }, function() { a.muted = wasMuted; });
+          } else {
+            try { a.pause(); a.currentTime = 0; } catch (e4) {}
+            a.muted = wasMuted;
+            unreadBeepAudioUnlocked = true;
+          }
         }
       } catch (e) {}
     }
-    ["pointerdown", "touchstart", "keydown", "click"].forEach(function(evt) {
+    ["pointerdown", "touchstart", "touchend", "keydown", "click"].forEach(function(evt) {
       document.addEventListener(evt, unlockUnreadAudio, { passive: true, capture: true });
     });
+
+    function playUnreadBeepWithElement() {
+      try {
+        var a = getUnreadBeepAudio();
+        if (!a) return;
+        try { a.pause(); a.currentTime = 0; } catch (e) {}
+        a.muted = false;
+        var pr = a.play();
+        if (pr && pr.then) {
+          pr.then(function() { lastUnreadBeepAt = Date.now(); }, function() {});
+        } else {
+          lastUnreadBeepAt = Date.now();
+        }
+      } catch (e) {}
+    }
+
+    function playUnreadBeepOscillator(ctx) {
+      try {
+        if (!ctx || ctx.state !== "running") { playUnreadBeepWithElement(); return; }
+        var t = ctx.currentTime;
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.12, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.25);
+        lastUnreadBeepAt = Date.now();
+      } catch (e) { playUnreadBeepWithElement(); }
+    }
 
     function playUnreadBeep() {
       try {
         var nowMs = Date.now();
         if (nowMs - lastUnreadBeepAt < 1500) return; // one beep per batch
+        setUnreadPlaybackSession();
         var ctx = getUnreadAudioCtx();
-        if (!ctx) return;
-        var start = function() {
-          try {
-            if (ctx.state !== "running") return; // blocked: stay silent
-            var t = ctx.currentTime;
-            var osc = ctx.createOscillator();
-            var gain = ctx.createGain();
-            osc.type = "sine";
-            osc.frequency.setValueAtTime(880, t);
-            gain.gain.setValueAtTime(0.0001, t);
-            gain.gain.exponentialRampToValueAtTime(0.12, t + 0.015);
-            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(t);
-            osc.stop(t + 0.25);
-            lastUnreadBeepAt = Date.now();
-          } catch (e) {}
-        };
-        if (ctx.state === "suspended" && ctx.resume) {
-          var p = ctx.resume();
-          if (p && p.then) p.then(start, function() {});
-          else start();
-        } else {
-          start();
+        if (!ctx) { playUnreadBeepWithElement(); return; }
+        if (ctx.state !== "running") {
+          // suspended or (iOS) interrupted: try to resume, fall back to the <audio> element
+          if (ctx.resume) {
+            var p;
+            try { p = ctx.resume(); } catch (e) { p = null; }
+            if (p && p.then) {
+              p.then(function() { playUnreadBeepOscillator(ctx); }, function() { playUnreadBeepWithElement(); });
+            } else {
+              playUnreadBeepOscillator(ctx);
+            }
+          } else {
+            playUnreadBeepWithElement();
+          }
+          return;
         }
+        playUnreadBeepOscillator(ctx);
       } catch (e) {}
     }
 
@@ -376,6 +487,7 @@
           var p = snap.val() || {};
           myLastSeen = p.lastSeen || 0;
           myName = ((p.firstName || "") + " " + (p.lastName || "")).trim();
+          profileReady = true;
           recountUnread();
         });
         db.ref("bid-day-chat/messages").limitToLast(100).on("value", function(snap) {
@@ -406,6 +518,7 @@
         myUid = "";
         chatReady = false;
         dmReady = false;
+        profileReady = false;
         unreadBaselineReady = false;
         unreadCount = 0;
         localStorage.removeItem("teamsters_unread_count");
@@ -416,7 +529,7 @@
     });
 
     function recountUnread() {
-      if (!myUid || !chatReady || !dmReady) return;
+      if (!myUid || !chatReady || !dmReady || !profileReady) return;
       var count = 0;
       var i;
       for (i = 0; i < chatMsgs.length; i++) {
