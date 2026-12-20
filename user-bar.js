@@ -167,8 +167,17 @@
           render(p, true, db, uid);
           var presenceRef = db.ref("bid-day-chat/presence/" + uid);
           accumulateOnlineTime(db, uid, presenceRef);
-          presenceRef.set({ name: fullName || "Name Not Set", joined: firebase.database.ServerValue.TIMESTAMP });
+          var nowTs = firebase.database.ServerValue.TIMESTAMP;
+          presenceRef.set({ name: fullName || "Name Not Set", joined: nowTs });
           presenceRef.onDisconnect().remove();
+          // Keep lastSeen current so directory shows accurate "last seen" even after disconnect
+          db.ref("profiles/" + uid + "/lastSeen").set(nowTs);
+          // Refresh both presence and lastSeen every 45s while the page stays open
+          setInterval(function() {
+            var refresh = firebase.database.ServerValue.TIMESTAMP;
+            presenceRef.update({ joined: refresh });
+            db.ref("profiles/" + uid + "/lastSeen").set(refresh);
+          }, 45000);
           logPageView(db, uid);
           pref.on("value", function(s2) {
             var np = s2.val() || p;
