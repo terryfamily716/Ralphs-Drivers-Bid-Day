@@ -282,8 +282,9 @@
       var m = parseInt(parts[1], 10) - 1;
       var d = parseInt(parts[2], 10);
       if (!y || isNaN(m) || isNaN(d)) return null;
-      var drop = new Date(y, m, d);
-      drop.setDate(drop.getDate() + 365);
+      var drop = new Date(y + 1, m, d);
+      // Feb 29 has no same day next year unless that year is a leap year.
+      if (m === 1 && d === 29 && drop.getMonth() !== 1) drop = new Date(y + 1, 1, 28);
       return drop;
     }
 
@@ -294,15 +295,12 @@
 
     function nextPointsDropOff(nowMs) {
       var now = nowMs == null ? Date.now() : nowMs;
-      var yearAgo = now - 365 * 24 * 60 * 60 * 1000;
       var today = new Date(now);
       var todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
       var earliest = null;
       Object.keys(events).forEach(function(dateKey) {
         var ev = events[dateKey];
         if (!ev || (ev.points || 0) <= 0) return;
-        var occTs = dateKeyToTs(dateKey);
-        if (!occTs || occTs < yearAgo) return;
         var drop = dropOffDateFor(dateKey);
         if (!drop || drop < todayStart) return;
         if (!earliest || drop < earliest) earliest = drop;
