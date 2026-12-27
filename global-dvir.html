@@ -53,6 +53,18 @@
     .check-item.fail { color: #ef4444; font-weight: 700; }
     .notes { background: #1a1a1a; padding: 12px; border-radius: 8px; margin: 12px 0; white-space: pre-wrap; }
     .view-btn { background: #60a5fa; color: #0d0d0d; }
+    .view-tabs { display: flex; gap: 8px; padding: 12px 16px 0; background: #0d0d0d; flex-wrap: wrap; }
+    .view-tab { padding: 10px 18px; background: #262626; border: 1px solid #444; border-bottom: none; border-radius: 8px 8px 0 0; color: #fff; font-weight: 800; cursor: pointer; font-size: 15px; }
+    .view-tab.active { background: #FFD700; border-color: #FFD700; color: #0d0d0d; }
+    .vehicle-card { cursor: pointer; }
+    .vehicle-card:focus { outline: 2px solid #FFD700; outline-offset: 2px; }
+    .vehicle-title { font-weight: 800; font-size: 20px; color: #FFD700; }
+    .history-item { background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+    .history-item.oos { border-color: #ef4444; background: #1a0d0d; }
+    .history-notes { margin-top: 8px; color: #ddd; white-space: pre-wrap; }
+    .history-notes.no-notes { color: #888; }
+    #historyModal { z-index: 1000; }
+    #detailModal { z-index: 1100; }
   </style>
 </head>
 <body>
@@ -68,6 +80,11 @@
     <div class="stat"><div class="num" id="clean">0</div><div class="label">Clean</div></div>
     <div class="stat"><div class="num" id="oos">0</div><div class="label">Out of Service</div></div>
   </div>
+  <div class="view-tabs" role="tablist" aria-label="DVIR board views">
+    <button class="view-tab active" type="button" role="tab" data-view="all" aria-selected="true">All DVIRs</button>
+    <button class="view-tab" type="button" role="tab" data-view="tractors" aria-selected="false">Tractors</button>
+    <button class="view-tab" type="button" role="tab" data-view="trailers" aria-selected="false">Trailers</button>
+  </div>
   <div class="filters">
     <button class="filter-btn active" data-filter="all">All</button>
     <button class="filter-btn" data-filter="pre">Pre-Trip</button>
@@ -77,6 +94,18 @@
   </div>
   <div class="feed" id="feed"></div>
 
+  <div class="modal" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="historyTitle">History</h2>
+        <button class="close-btn" type="button" onclick="closeHistory()" aria-label="Close history">&times;</button>
+      </div>
+      <div id="historyBody"></div>
+      <div style="margin-top:16px;">
+        <button class="btn" style="background:#444;color:#fff;" type="button" onclick="closeHistory()">Close</button>
+      </div>
+    </div>
+  </div>
   <div class="modal" id="detailModal">
     <div class="modal-content">
       <div class="modal-header">
@@ -90,7 +119,7 @@
       </div>
     </div>
   </div>
-  <div class="version">12.11.26 V0.15</div>
+  <div class="version">12.26.26 V0.16</div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -112,6 +141,7 @@
     var dvirsRef = db.ref("bid-day-dvirs");
 
     var currentFilter = "all";
+    var currentView = "all";
     var searchTerm = "";
     var allDvirs = [];
 
@@ -126,6 +156,18 @@
     document.getElementById("search").addEventListener("input", function(e) {
       searchTerm = e.target.value.toLowerCase();
       render();
+    });
+    document.querySelectorAll(".view-tab").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        document.querySelectorAll(".view-tab").forEach(function(b) {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        currentView = btn.getAttribute("data-view");
+        render();
+      });
     });
 
     dvirsRef.orderByChild("timestamp").on("value", function(snap) {
@@ -151,18 +193,108 @@
       document.getElementById("oos").textContent = oos;
     }
 
+    function escapeHtml(value) {
+      return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function driverNameOf(d) {
+      return d.driverName || ((d.firstName || "") + " " + (d.lastName || "")).trim() || "Unknown";
+    }
+
+    function isOOS(d) {
+      return !!(d.outOfService || String(d.status || "").toUpperCase() === "OOS");
+    }
+
+    function notesOf(d) {
+      var notes = d.otherNotes || d.notes || "";
+      return String(notes).trim();
+    }
+
+    function timestampOf(d) {
+      var n = Number(d.timestamp);
+      return isFinite(n) ? n : 0;
+    }
+
+    function unitText(value) {
+      return String(value == null ? "" : value).trim();
+    }
+
+    function isPlaceholderTrailer(value) {
+      var s = unitText(value).toLowerCase();
+      return !s || s === "n/a" || s === "na" || s === "none" || s === "-";
+    }
+
+    function inspectionLabel(d) {
+      var insp = d.inspectionType || d.type || "";
+      if (insp === "pre") return "Pre-Trip";
+      if (insp === "post") return "Post-Trip";
+      return insp || "Inspection";
+    }
+
+    function matchesFilter(d) {
+      var insp = d.inspectionType || d.type || "";
+      if (currentFilter === "pre" && insp !== "pre") return false;
+      if (currentFilter === "post" && insp !== "post") return false;
+      if (currentFilter === "oos" && !isOOS(d)) return false;
+      return true;
+    }
+
+    function matchesSearchText(d) {
+      if (!searchTerm) return true;
+      var hay = (unitText(d.tractor) + " " + unitText(d.trailer)).toLowerCase();
+      return hay.indexOf(searchTerm) !== -1;
+    }
+
+    function groupUnits(kind) {
+      var map = {};
+      allDvirs.forEach(function(d) {
+        var num = kind === "tractor" ? unitText(d.tractor) : unitText(d.trailer);
+        if (!num) return;
+        if (kind === "trailer" && isPlaceholderTrailer(num)) return;
+        if (!map[num]) map[num] = [];
+        map[num].push(d);
+      });
+      var units = Object.keys(map).map(function(num) {
+        var list = map[num].slice().sort(function(a, b) { return timestampOf(b) - timestampOf(a); });
+        return { kind: kind, number: num, dvirs: list, latest: list[0] };
+      });
+      units.sort(function(a, b) {
+        var diff = timestampOf(b.latest) - timestampOf(a.latest);
+        if (diff) return diff;
+        return a.number.localeCompare(b.number, undefined, { numeric: true, sensitivity: "base" });
+      });
+      return units;
+    }
+
+    function unitVisible(unit) {
+      var filterOk = unit.dvirs.some(matchesFilter);
+      if (!filterOk) return false;
+      if (!searchTerm) return true;
+      if (unit.number.toLowerCase().indexOf(searchTerm) !== -1) return true;
+      return unit.dvirs.some(matchesSearchText);
+    }
+
     function render() {
+      if (currentView === "tractors") {
+        renderUnits("tractor");
+        return;
+      }
+      if (currentView === "trailers") {
+        renderUnits("trailer");
+        return;
+      }
+      renderFeed();
+    }
+
+    function renderFeed() {
       var feed = document.getElementById("feed");
       var filtered = allDvirs.filter(function(d) {
-        var insp = d.inspectionType || d.type || "";
-        if (currentFilter === "pre" && insp !== "pre") return false;
-        if (currentFilter === "post" && insp !== "post") return false;
-        if (currentFilter === "oos" && !(d.outOfService || d.status === "OOS")) return false;
-        if (searchTerm) {
-          var hay = ((d.tractor || "") + " " + (d.trailer || "")).toLowerCase();
-          if (hay.indexOf(searchTerm) === -1) return false;
-        }
-        return true;
+        return matchesFilter(d) && matchesSearchText(d);
       });
       if (!filtered.length) {
         feed.innerHTML = "<div class='empty'>No DVIRs match the current filter.</div>";
@@ -171,21 +303,20 @@
       var html = "";
       filtered.forEach(function(d) {
         var dateStr = d.timestamp ? new Date(d.timestamp).toLocaleString() : "Unknown";
-        var inspType = d.inspectionType || d.type || "";
-        var type = inspType === "pre" ? "Pre-Trip" : "Post-Trip";
-        var isOOS = d.outOfService || d.status === "OOS";
-        var badgeClass = isOOS ? "oos" : "clean";
-        var badgeText = isOOS ? "OUT OF SERVICE" : "CLEAN";
-        var cardClass = isOOS ? "card oos" : "card";
-        var driverName = d.driverName || ((d.firstName || "") + " " + (d.lastName || "")).trim() || "Unknown";
+        var type = inspectionLabel(d);
+        var oos = isOOS(d);
+        var badgeClass = oos ? "oos" : "clean";
+        var badgeText = oos ? "OUT OF SERVICE" : "CLEAN";
+        var cardClass = oos ? "card oos" : "card";
+        var driverName = driverNameOf(d);
         var odo = d.odometer || d.beginningOdometer || d.endingOdometer || "N/A";
         html += "<div class='" + cardClass + "' style='cursor:pointer' onclick='viewDetails(\"" + d.id + "\")'>";
-        html += "<div class='card-header'><div class='driver'>" + driverName + "</div><span class='status-badge " + badgeClass + "'>" + badgeText + "</span></div>";
-        html += "<div class='meta'>" + type + " &bull; " + dateStr + "</div>";
-        html += "<div class='meta'>Tractor: <span class='unit' onclick='event.stopPropagation(); showHistory(\"tractor\",\"" + (d.tractor || "") + "\")'>" + (d.tractor || "N/A") + "</span> &bull; Trailer: <span class='unit' onclick='event.stopPropagation(); showHistory(\"trailer\",\"" + (d.trailer || "") + "\")'>" + (d.trailer || "N/A") + "</span> &bull; Odo: " + odo + "</div>";
+        html += "<div class='card-header'><div class='driver'>" + escapeHtml(driverName) + "</div><span class='status-badge " + badgeClass + "'>" + badgeText + "</span></div>";
+        html += "<div class='meta'>" + escapeHtml(type) + " &bull; " + escapeHtml(dateStr) + "</div>";
+        html += "<div class='meta'>Tractor: <span class='unit' data-history-kind='tractor' data-history-number='" + escapeHtml(unitText(d.tractor)) + "'>" + escapeHtml(d.tractor || "N/A") + "</span> &bull; Trailer: <span class='unit' data-history-kind='trailer' data-history-number='" + escapeHtml(unitText(d.trailer)) + "'>" + escapeHtml(d.trailer || "N/A") + "</span> &bull; Odo: " + escapeHtml(odo) + "</div>";
         html += "<div class='actions' onclick='event.stopPropagation()'>";
         html += "<button class='btn view-btn' onclick='viewDetails(\"" + d.id + "\")'>View Details</button>";
-        if (isOOS) {
+        if (oos) {
           html += "<button class='btn shop' onclick='flagShop(\"" + d.id + "\")'>Send to Shop</button>";
         } else {
           html += "<button class='btn admin' onclick='signOff(\"" + d.id + "\",\"admin\")'>Admin Sign-off</button>";
@@ -197,40 +328,98 @@
       feed.innerHTML = html;
     }
 
-    function flagShop(id) {
-      if (confirm("Flag this DVIR for the shop queue?")) {
-        dvirsRef.child(id).update({ shopFlagged: true, shopFlaggedAt: firebase.database.ServerValue.TIMESTAMP });
-        alert("Flagged for shop. View in Shop Queue.");
-      }
-    }
-
-    function signOff(id, role) {
-      if (confirm("Sign off as " + role + "?")) {
-        var update = {};
-        update[role + "SignedOff"] = true;
-        update[role + "SignedOffAt"] = firebase.database.ServerValue.TIMESTAMP;
-        dvirsRef.child(id).update(update);
-        alert("Signed off as " + role + ".");
-      }
-    }
-
-    function showHistory(type, number) {
-      if (!number) return;
-      var history = allDvirs.filter(function(d) {
-        return (type === "tractor" && d.tractor === number) || (type === "trailer" && d.trailer === number);
-      });
-      if (!history.length) {
-        alert("No history found for this " + type + ".");
+    function renderUnits(kind) {
+      var feed = document.getElementById("feed");
+      var units = groupUnits(kind).filter(unitVisible);
+      var label = kind === "tractor" ? "tractors" : "trailers";
+      if (!units.length) {
+        feed.innerHTML = "<div class='empty'>No " + label + " match the current filter.</div>";
         return;
       }
-      var msg = type.toUpperCase() + " " + number + " History (" + history.length + " inspections):\n\n";
-      history.forEach(function(d) {
-        var ds = d.timestamp ? new Date(d.timestamp).toLocaleDateString() : "?";
-        var dn = d.driverName || ((d.firstName || "") + " " + (d.lastName || "")).trim() || "?";
-        msg += ds + " - " + ((d.inspectionType || d.type) === "pre" ? "Pre" : "Post") + " - " + ((d.outOfService || d.status === "OOS") ? "OOS" : "Clean") + " - " + dn + "\n";
+      var html = "";
+      units.forEach(function(unit) {
+        var latest = unit.latest;
+        var oos = isOOS(latest);
+        var badgeClass = oos ? "oos" : "clean";
+        var badgeText = oos ? "OUT OF SERVICE" : "CLEAN";
+        var cardClass = oos ? "card oos vehicle-card" : "card vehicle-card";
+        var dateStr = latest.timestamp ? new Date(latest.timestamp).toLocaleString() : "Unknown";
+        var countLabel = unit.dvirs.length === 1 ? "1 inspection" : unit.dvirs.length + " inspections";
+        var title = (kind === "tractor" ? "Tractor " : "Trailer ") + unit.number;
+        html += "<div class='" + cardClass + "' role='button' tabindex='0' data-history-kind='" + kind + "' data-history-number='" + escapeHtml(unit.number) + "'>";
+        html += "<div class='card-header'><div class='vehicle-title'>" + escapeHtml(title) + "</div><span class='status-badge " + badgeClass + "'>" + badgeText + "</span></div>";
+        html += "<div class='meta'>" + countLabel + " &bull; Latest: " + escapeHtml(dateStr) + "</div>";
+        html += "<div class='meta'>Last driver: " + escapeHtml(driverNameOf(latest)) + " &bull; " + escapeHtml(inspectionLabel(latest)) + "</div>";
+        html += "<div class='meta'>Tap for full DVIR history</div>";
+        html += "</div>";
       });
-      alert(msg);
+      feed.innerHTML = html;
     }
+
+    function historyFor(kind, number) {
+      var wanted = unitText(number);
+      return allDvirs.filter(function(d) {
+        var num = kind === "tractor" ? unitText(d.tractor) : unitText(d.trailer);
+        return num === wanted;
+      }).sort(function(a, b) { return timestampOf(b) - timestampOf(a); });
+    }
+
+    function showHistory(kind, number) {
+      if (!unitText(number)) return;
+      var history = historyFor(kind, number);
+      var title = (kind === "tractor" ? "Tractor " : "Trailer ") + unitText(number);
+      document.getElementById("historyTitle").textContent = title + " history";
+      var body = "";
+      if (!history.length) {
+        body = "<div class='empty'>No DVIR history found for this " + kind + ".</div>";
+      } else {
+        body += "<div class='detail-meta'>" + history.length + (history.length === 1 ? " inspection" : " inspections") + ", newest first.</div>";
+        history.forEach(function(d) {
+          var oos = isOOS(d);
+          var dateStr = d.timestamp ? new Date(d.timestamp).toLocaleString() : "Unknown";
+          var notes = notesOf(d);
+          body += "<div class='history-item" + (oos ? " oos" : "") + "'>";
+          body += "<div class='card-header'><div class='driver'>" + escapeHtml(driverNameOf(d)) + "</div><span class='status-badge " + (oos ? "oos" : "clean") + "'>" + (oos ? "OUT OF SERVICE" : "CLEAN") + "</span></div>";
+          body += "<div class='meta'>" + escapeHtml(inspectionLabel(d)) + " &bull; " + escapeHtml(dateStr) + "</div>";
+          body += "<div class='meta'>Tractor: " + escapeHtml(d.tractor || "N/A") + " &bull; Trailer: " + escapeHtml(d.trailer || "N/A") + "</div>";
+          if (notes) {
+            body += "<div class='history-notes'><strong>Notes:</strong> " + escapeHtml(notes) + "</div>";
+          } else {
+            body += "<div class='history-notes no-notes'>No notes written for this inspection.</div>";
+          }
+          body += "<div class='actions'><button class='btn view-btn' type='button' data-detail-id='" + escapeHtml(d.id) + "'>View Details</button></div>";
+          body += "</div>";
+        });
+      }
+      document.getElementById("historyBody").innerHTML = body;
+      document.getElementById("historyModal").classList.add("show");
+    }
+
+    function closeHistory() {
+      document.getElementById("historyModal").classList.remove("show");
+    }
+
+    document.getElementById("feed").addEventListener("click", function(e) {
+      var unit = e.target.closest("[data-history-kind]");
+      if (!unit) return;
+      e.stopPropagation();
+      showHistory(unit.getAttribute("data-history-kind"), unit.getAttribute("data-history-number"));
+    });
+    document.getElementById("feed").addEventListener("keydown", function(e) {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      var unit = e.target.closest(".vehicle-card");
+      if (!unit) return;
+      e.preventDefault();
+      showHistory(unit.getAttribute("data-history-kind"), unit.getAttribute("data-history-number"));
+    });
+    document.getElementById("historyBody").addEventListener("click", function(e) {
+      var btn = e.target.closest("[data-detail-id]");
+      if (!btn) return;
+      viewDetails(btn.getAttribute("data-detail-id"));
+    });
+    document.getElementById("historyModal").addEventListener("click", function(e) {
+      if (e.target.id === "historyModal") closeHistory();
+    });
 
     var currentDetail = null;
 
