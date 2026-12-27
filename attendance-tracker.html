@@ -16,6 +16,7 @@
     .points-label { font-size: 16px; color: #aaa; margin-bottom: 6px; }
     .points-total { font-size: clamp(40px, 10vw, 56px); font-weight: 800; color: #FFD700; }
     .points-note { font-size: 13px; color: #888; margin-top: 8px; }
+    .points-dropoff { font-size: 15px; color: #facc15; font-weight: 700; margin-top: 10px; }
     .incentive-card { background: #0d0d0d; border: 3px solid #4ade80; border-radius: 12px; padding: 20px; text-align: center; margin-bottom: 20px; }
     .incentive-label { font-size: 16px; color: #aaa; margin-bottom: 6px; }
     .incentive-grid { display: flex; justify-content: center; gap: 12px; margin: 10px 0; }
@@ -64,6 +65,7 @@
       <div class="points-label">Current Points (rolling 1 year)</div>
       <div class="points-total" id="points-total">0</div>
       <div class="points-note">Points drop off after 365 days from the occurrence date</div>
+      <div class="points-dropoff" id="points-dropoff">Next points drop off: none</div>
     </div>
     <div class="incentive-card" id="incentive-card">
       <div class="incentive-label">Perfect Attendance Incentive</div>
@@ -273,6 +275,41 @@
       updateIncentive();
     }
 
+    function dropOffDateFor(dateKey) {
+      var parts = dateKey.split("-");
+      if (parts.length !== 3) return null;
+      var y = parseInt(parts[0], 10);
+      var m = parseInt(parts[1], 10) - 1;
+      var d = parseInt(parts[2], 10);
+      if (!y || isNaN(m) || isNaN(d)) return null;
+      var drop = new Date(y, m, d);
+      drop.setDate(drop.getDate() + 365);
+      return drop;
+    }
+
+    function formatDropOffDate(d) {
+      var months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      return months[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear();
+    }
+
+    function nextPointsDropOff(nowMs) {
+      var now = nowMs == null ? Date.now() : nowMs;
+      var yearAgo = now - 365 * 24 * 60 * 60 * 1000;
+      var today = new Date(now);
+      var todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      var earliest = null;
+      Object.keys(events).forEach(function(dateKey) {
+        var ev = events[dateKey];
+        if (!ev || (ev.points || 0) <= 0) return;
+        var occTs = dateKeyToTs(dateKey);
+        if (!occTs || occTs < yearAgo) return;
+        var drop = dropOffDateFor(dateKey);
+        if (!drop || drop < todayStart) return;
+        if (!earliest || drop < earliest) earliest = drop;
+      });
+      return earliest;
+    }
+
     function updatePoints() {
       var now = Date.now();
       var yearAgo = now - 365 * 24 * 60 * 60 * 1000;
@@ -284,6 +321,11 @@
         if (occTs && occTs >= yearAgo) total += (ev.points || 0);
       });
       document.getElementById("points-total").textContent = total % 1 === 0 ? total : total.toFixed(1);
+      var dropEl = document.getElementById("points-dropoff");
+      if (dropEl) {
+        var nextDrop = nextPointsDropOff(now);
+        dropEl.textContent = nextDrop ? ("Next points drop off: " + formatDropOffDate(nextDrop)) : "Next points drop off: none";
+      }
     }
 
     function renderCalendar() {
