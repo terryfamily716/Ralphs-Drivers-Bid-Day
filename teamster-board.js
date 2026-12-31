@@ -135,5 +135,9 @@
         renderReply(rSnap.val(), repliesList);
       });
     });
+    // Mark board as read when viewing
+    setTimeout(function() {
+      localStorage.setItem("teamsters_board_lastread", String(Date.now()));
+    }, 500);
   }
 })();
